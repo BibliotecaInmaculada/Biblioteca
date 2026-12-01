@@ -4,10 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redirigiendo a Web Biblioteca...</title>
-    
-    <!-- Redirección instantánea para navegadores modernos -->
-    <meta http-equiv="refresh" content="0;url="https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b">
-    
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -20,9 +16,7 @@
             color: #333;
             text-align: center;
         }
-        .container {
-            padding: 20px;
-        }
+        .container { padding: 20px; }
         .spinner {
             border: 4px solid rgba(0, 0, 0, 0.1);
             width: 36px;
@@ -40,12 +34,66 @@
     <div class="container">
         <div class="spinner"></div>
         <h2>Abriendo Web Biblioteca</h2>
-        <p>Si la aplicación no se abre automáticamente en unos segundos, <a href="https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b">haz clic aquí</a>.</p>
+        <p>Si la aplicación no se abre automáticamente en unos segundos, <a id="enlace-manual" href="https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b">haz clic aquí</a>.</p>
     </div>
 
-    <!-- Redirección de respaldo por JavaScript -->
     <script>
-        window.location.href = "https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b";
+        const APP_URL_BASE = "https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b";
+        const URL_API = "https://script.google.com/macros/s/AKfycbzbB2Ey_V0iIAAqyMSazerYBvTgUmcUgrEiAXGT47SmjO_9Qc0-cKOIb8XMYPvYTY5xVQ/exec";
+
+        // 1. Detecta Sistema Operativo y Navegador
+        function detectarDispositivo() {
+            const ua = navigator.userAgent;
+            let sistema = "Otro SO";
+            if (/Windows/i.test(ua)) sistema = "PC Windows";
+            else if (/Android/i.test(ua)) sistema = "Móvil/Tablet Android";
+            else if (/iPhone|iPad|iPod/i.test(ua)) sistema = "iPhone/iPad (iOS)";
+            else if (/Macintosh/i.test(ua)) sistema = "Mac (macOS)";
+            else if (/Linux/i.test(ua)) sistema = "PC Linux";
+
+            let navegador = "Navegador desconocido";
+            if (/Edg\//i.test(ua)) navegador = "Edge";
+            else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) navegador = "Opera";
+            else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) navegador = "Chrome";
+            else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) navegador = "Safari";
+            else if (/Firefox\//i.test(ua)) navegador = "Firefox";
+
+            return `${sistema} · ${navegador}`;
+        }
+
+        // 2. Genera el Token único de sesión y prepara la URL de AppSheet
+        const tokenWeb = "WEB-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
+        const defaultsParam = encodeURIComponent(JSON.stringify({ "Token_Web_Sesion": tokenWeb }));
+        
+        // Si tienes una segunda página para entrar directo a Préstamos, usa esta línea en su lugar:
+        // const urlDestinoFinal = `${APP_URL_BASE}#view=NOMBRE_VISTA_PRESTAMO&defaults=${defaultsParam}`;
+        const urlDestinoFinal = `${APP_URL_BASE}#defaults=${defaultsParam}`;
+        
+        document.getElementById("enlace-manual").href = urlDestinoFinal;
+
+        // 3. Captura IP + Dispositivo y los envía por GET a tu API de Apps Script
+        async function iniciarRedireccion() {
+            try {
+                const resIp = await fetch("https://ipify.org");
+                const dataIp = await resIp.json();
+
+                if (dataIp.ip && URL_API.startsWith("http")) {
+                    const disp = encodeURIComponent(detectarDispositivo());
+                    await fetch(`${URL_API}?action=registrar_ip&token=${tokenWeb}&ip=${dataIp.ip}&disp=${disp}`, {
+                        method: "GET",
+                        mode: "cors"
+                    });
+                }
+            } catch (e) {
+                // Si el navegador bloquea la petición o falla la red, redirige sin detener al usuario
+            } finally {
+                window.location.href = urlDestinoFinal;
+            }
+        }
+
+        // Seguro máximo de 2.5 segundos por si la red va lenta
+        setTimeout(() => { window.location.href = urlDestinoFinal; }, 2500);
+        iniciarRedireccion();
     </script>
 </body>
 </html>
