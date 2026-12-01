@@ -4,6 +4,107 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redirigiendo a Gestión de Préstamos...</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+            color: #333;
+            text-align: center;
+        }
+        .container { padding: 20px; }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #09f;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        a { color: #007bff; text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="spinner"></div>
+        <h2>Abriendo el Registro de Préstamos</h2>
+        <p>Si la aplicación no se abre automáticamente en unos segundos, <a id="enlace-manual" href="https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b?appName=BibliotecaPInmaculada#control=RegistroPrestamo">haz clic aquí</a>.</p>
+    </div>
+
+    <script>
+        const APP_URL_PRESTAMOS = "https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b?appName=BibliotecaPInmaculada#control=RegistroPrestamo";
+        const URL_API = "https://script.google.com/macros/s/AKfycbzbB2Ey_V0iIAAqyMSazerYBvTgUmcUgrEiAXGT47SmjO_9Qc0-cKOIb8XMYPvYTY5xVQ/exec";
+
+        function detectarDispositivo() {
+            const ua = navigator.userAgent;
+            let sistema = "Otro SO";
+            if (/Windows/i.test(ua)) sistema = "PC Windows";
+            else if (/Android/i.test(ua)) sistema = "Móvil/Tablet Android";
+            else if (/iPhone|iPad|iPod/i.test(ua)) sistema = "iPhone/iPad (iOS)";
+            else if (/Macintosh/i.test(ua)) sistema = "Mac (macOS)";
+            else if (/Linux/i.test(ua)) sistema = "PC Linux";
+
+            let navegador = "Navegador desconocido";
+            if (/Edg\//i.test(ua)) navegador = "Edge";
+            else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) navegador = "Opera";
+            else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) navegador = "Chrome";
+            else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) navegador = "Safari";
+            else if (/Firefox\//i.test(ua)) navegador = "Firefox";
+
+            return `${sistema} · ${navegador}`;
+        }
+
+        const tokenWeb = "WEB-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
+        const defaultsParam = encodeURIComponent(JSON.stringify({ "Token_Web_Sesion": tokenWeb }));
+        
+        // Unimos #control=RegistroPrestamo con &defaults=... en la misma URL
+        const urlDestinoFinal = `${APP_URL_PRESTAMOS}&defaults=${defaultsParam}`;
+        
+        document.getElementById("enlace-manual").href = urlDestinoFinal;
+
+        async function iniciarRedireccion() {
+            try {
+                const resIp = await fetch("https://api.ipify.org?format=json");
+                const dataIp = await resIp.json();
+
+                if (dataIp.ip) {
+                    const disp = encodeURIComponent(detectarDispositivo());
+                    const urlRegistro = `${URL_API}?action=registrar_ip&token=${tokenWeb}&ip=${dataIp.ip}&disp=${disp}`;
+                    
+                    await fetch(urlRegistro, {
+                        method: "GET",
+                        mode: "no-cors",
+                        keepalive: true
+                    });
+                }
+            } catch (e) {
+                // Si falla, continúa sin bloquear la apertura de AppSheet
+            } finally {
+                window.location.href = urlDestinoFinal;
+            }
+        }
+
+        setTimeout(() => { window.location.href = urlDestinoFinal; }, 4000);
+        iniciarRedireccion();
+    </script>
+</body>
+</html>
+
+
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirigiendo a Gestión de Préstamos...</title>
     
     <!-- Redirección instantánea para navegadores modernos -->
     <meta http-equiv="refresh" content="0;url=https://www.appsheet.com/start/1dfe95c8-6fbd-4ec4-9aaf-e14af78cda1b?appName=BibliotecaPInmaculada#control=RegistroPrestamo">
