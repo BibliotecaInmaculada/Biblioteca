@@ -74,7 +74,7 @@
         // 3. Captura IP + Dispositivo y los envía por GET a tu API de Apps Script
         async function iniciarRedireccion() {
             try {
-                const resIp = await fetch("https://ipify.org");
+                const resIp = await fetch("https://api.ipify.org?format=json");
                 const dataIp = await resIp.json();
 
                 if (dataIp.ip && URL_API.startsWith("http")) {
