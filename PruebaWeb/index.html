@@ -1,100 +1,1824 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Biblioteca Inmaculada - Alcorcón</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      overflow: hidden;
-      background-color: #f4f6f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    #loader {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      background-color: #f4f6f9;
-      color: #333;
-      z-index: 10;
-    }
-    .spinner {
-      border: 4px solid rgba(0, 0, 0, 0.1);
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      border-left-color: #1e3c72;
-      animation: spin 1s linear infinite;
-      margin-bottom: 16px;
-    }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
-  </style>
-</head>
-<body>
-  <div id="loader">
-    <div class="spinner"></div>
-    <div style="font-weight: 600;">Abriendo Biblioteca Inmaculada...</div>
-  </div>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Biblioteca Inmaculada</title>
+    <script>
+      (function() {
+        var cdn = 'https://' + 'cdn.' + 'jsdelivr.net' + '/npm/';
+        var l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = cdn + 'bootstrap@5.3.0/dist/css/bootstrap.min.css';
+        document.head.appendChild(l);
 
-  <iframe id="appFrame" src="about:blank" allow="camera; microphone; fullscreen" onload="if(this.src !== 'about:blank') document.getElementById('loader').style.display='none';"></iframe>
+        ['sweetalert2@11', 'bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js', 'html5-qrcode@2.3.8/html5-qrcode.min.js'].forEach(function(pkg) {
+          var s = document.createElement('script');
+          s.src = cdn + pkg;
+          document.head.appendChild(s);
+        });
+      })();
+    </script>
+    <style>
+      body {
+        background-color: #f4f6f9;
+        color: #212529;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+      .navbar-biblio {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        padding: 14px 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+      }
+      .card-libro {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        transition: transform 0.15s, box-shadow 0.15s;
+        height: 100%;
+        background: #fff;
+        overflow: hidden;
+      }
+      .card-libro:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(0,0,0,0.1);
+      }
+      .portada-wrapper {
+        height: 190px;
+        background-color: #eef1f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+      }
+      .portada-wrapper img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+      }
+      .badge-estado {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 0.78rem;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-weight: 600;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      }
+      .seccion-tag {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+        font-weight: 700;
+      }
+      .titulo-libro-card {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1a1a1a;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.5em;
+      }
+      .btn-manita {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        box-shadow: 0 3px 8px rgba(13, 110, 253, 0.35);
+      }
+      .footer-admin {
+        text-align: center;
+        margin-top: 50px;
+        padding: 20px;
+        border-top: 1px solid #dee2e6;
+      }
+      .btn-admin-discreto {
+        color: #868e96;
+        font-size: 0.85rem;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .btn-admin-discreto:hover {
+        color: #212529;
+      }
+    </style>
+  </head>
+  <body>
 
-  <script>
-    // 👇 PEGA AQUÍ LA URL DE TU WEB APP DE APPS SCRIPT (/exec) 👇
-    const URL_WEB_APP = "https://script.google.com/a/~/macros/s/AKfycbxU0eohXCGBafD0o-xodGdEG91edvml1VrZ-XdNUKkQIf0S1MebW4sfYFIbB9x5hDSWyQ/exec";
+    <!-- BARRA SUPERIOR -->
+    <div class="navbar-biblio">
+      <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fs-4">📚</span>
+          <div>
+            <div class="fw-bold fs-5 lh-1">Biblioteca Inmaculada</div>
+            <div class="small opacity-75">Parroquia de la Inmaculada Concepción · Alcorcón</div>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-warning fw-bold shadow-sm" onclick="abrirModalPrestamo('', '')">
+            ✋ Pedir / Reservar Libro
+          </button>
+          <button type="button" class="btn btn-light fw-bold shadow-sm" id="btnAbrirPanelResp" style="display:none;" onclick="abrirPanelResponsable()">
+            🛠️ Gestión Biblioteca
+          </button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="btnCerrarSesionResp" style="display:none;" onclick="cerrarSesionResponsable()">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </div>
 
-    function detectarDispositivo() {
-      const ua = navigator.userAgent;
-      let sistema = "Otro SO";
-      if (/Windows/i.test(ua)) sistema = "PC Windows";
-      else if (/Android/i.test(ua)) sistema = "Móvil/Tablet Android";
-      else if (/iPhone|iPad|iPod/i.test(ua)) sistema = "iPhone/iPad (iOS)";
-      else if (/Macintosh/i.test(ua)) sistema = "Mac (macOS)";
-      else if (/Linux/i.test(ua)) sistema = "PC Linux";
+    <!-- VISTA DE RENOVACIÓN DE PRÉSTAMO (CUANDO VIENE ?id=TOKEN) -->
+    <div id="VistaRenovacion" class="container py-5" style="display:none; max-width: 600px;">
+      <div class="card shadow-sm border-0 p-4" style="border-radius: 15px;">
+        <h1 class="fs-3 fw-bold text-primary mb-1">📚 Biblioteca Parroquia Inmaculada</h1>
+        <h2 class="fs-5 text-secondary mb-4">Renovación de Préstamo de Libros</h2>
+        <div id="contenedorRenovacion"></div>
+      </div>
+    </div>
 
-      let navegador = "Navegador desconocido";
-      if (/Edg\//i.test(ua)) navegador = "Edge";
-      else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) navegador = "Opera";
-      else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) navegador = "Chrome";
-      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) navegador = "Safari";
-      else if (/Firefox\//i.test(ua)) navegador = "Firefox";
+    <!-- VISTA CATÁLOGO PÚBLICO -->
+    <div id="VistaCatalogo" class="container-fluid px-3 px-md-5 py-4">
+      <div class="card border-0 shadow-sm p-3 mb-4" style="border-radius: 12px;">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-6">
+            <input type="text" class="form-control" id="buscadorCatalogo" placeholder="🔍 Buscar por título, autor o editorial..." oninput="filtrarCatalogo()">
+          </div>
+          <div class="col-md-4">
+            <select class="form-select" id="filtroSeccion" onchange="filtrarCatalogo()">
+              <option value="">Todas las secciones</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <select class="form-select" id="filtroEstado" onchange="filtrarCatalogo()">
+              <option value="">Todos los estados</option>
+              <option value="Disponible">🟢 Disponibles</option>
+              <option value="Prestado">🔴 Prestados</option>
+              <option value="Reservado">🟡 Reservados</option>
+            </select>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
+          <span id="contadorLibros">Cargando catálogo...</span>
+          <a href="#" class="text-decoration-none" onclick="limpiarFiltrosCatalogo(); return false;">Limpiar filtros</a>
+        </div>
+      </div>
 
-      return `${sistema} · ${navegador}`;
-    }
+      <div class="row g-3" id="gridLibros"></div>
+      <div class="text-center mt-4" id="cajaVerMas" style="display:none;">
+        <button type="button" class="btn btn-outline-primary fw-bold px-4" onclick="mostrarMasLibros()">Ver más libros</button>
+      </div>
 
-    async function iniciarBiblioteca() {
-      let ip = "No detectada";
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 1500);
-        const resIp = await fetch("https://api.ipify.org?format=json", { signal: controller.signal });
-        const dataIp = await resIp.json();
-        clearTimeout(timeoutId);
-        if (dataIp && dataIp.ip) ip = dataIp.ip;
-      } catch (e) {}
+      <div class="footer-admin">
+        <a class="btn-admin-discreto" id="linkLoginResp" onclick="abrirLoginResponsable()">⚙️ Acceso Responsables</a>
+      </div>
+    </div>
+    <!-- MODAL DETALLE DEL LIBRO -->
+    <div class="modal fade" id="ModalDetalleLibro" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Detalle del Libro</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="bodyDetalleLibro"></div>
+          <div class="modal-footer justify-content-between" id="footerDetalleLibro"></div>
+        </div>
+      </div>
+    </div>
 
-      const disp = detectarDispositivo();
-      const frame = document.getElementById("appFrame");
-            const params = new URLSearchParams(window.location.search);
-      const idToken = params.get("id") || "";
-      frame.src = idToken
-        ? `${URL_WEB_APP}?id=${encodeURIComponent(idToken)}`
-        : `${URL_WEB_APP}?ip=${encodeURIComponent(ip)}&disp=${encodeURIComponent(disp)}`;
+    <!-- MODAL PORTADA AMPLIADA -->
+    <div class="modal fade" id="ModalPortada" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-0">
+            <h6 class="modal-title" id="tituloModalPortada"></h6>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body text-center p-2">
+            <img id="imgModalPortada" src="" alt="Portada" class="img-fluid rounded" style="max-height: 75vh;">
+          </div>
+        </div>
+      </div>
+    </div>
 
-    }
+    <!-- MODAL REALIZAR PRÉSTAMO / RESERVA -->
+    <div class="modal fade" id="ModalPrestamo" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title fw-bold">📖 Solicitar Préstamo o Reserva</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="detenerEscanerQR()"></button>
+          </div>
+          <div class="modal-body">
 
-    iniciarBiblioteca();
-  </script>
-</body>
+            <div class="mb-3">
+              <label class="form-label fw-bold small">¿Dónde te encuentras ahora? *</label>
+              <div class="row g-2">
+                <div class="col-6">
+                  <input type="radio" class="btn-check" name="tipoSolicitud" id="radioSala" value="Préstamo" checked>
+                  <label class="btn btn-outline-primary w-100 py-2 fw-bold" for="radioSala">
+                    📍 Estoy en la Sala<br><span class="small fw-normal">Me lo llevo ahora</span>
+                  </label>
+                </div>
+                <div class="col-6">
+                  <input type="radio" class="btn-check" name="tipoSolicitud" id="radioCasa" value="Reserva">
+                  <label class="btn btn-outline-warning w-100 py-2 fw-bold text-dark" for="radioCasa">
+                    🏠 Estoy en casa<br><span class="small fw-normal">Reservar para recoger</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="presLibroInput" class="form-label fw-bold small">Título del Libro o ID (o escanea su QR) *</label>
+              <div class="input-group">
+                <input type="text" class="form-control" id="presLibroInput" list="datalistLibros" placeholder="Escribe el título o escanea QR..." oninput="autocompletarLibroPrestamo(this.value)">
+                <button type="button" class="btn btn-outline-secondary" onclick="iniciarEscanerQR('PRESTAMO')" title="Escanear código QR">
+                  📷 QR
+                </button>
+              </div>
+              <datalist id="datalistLibros"></datalist>
+              <input type="hidden" id="presIdLibro">
+              <input type="hidden" id="presPosicionLibro">
+              <div id="infoLibroDetectado" class="form-text text-success fw-semibold mt-1" style="display:none;"></div>
+            </div>
+
+            <!-- Contenedor cámara QR -->
+            <div id="contenedorEscanerQR" class="mb-3 border rounded p-2 bg-light text-center" style="display:none;">
+              <div id="readerQR" style="width:100%;"></div>
+              <button type="button" class="btn btn-sm btn-danger mt-2" onclick="detenerEscanerQR()">Cerrar cámara</button>
+            </div>
+
+            <div class="mb-3">
+              <label for="presLector" class="form-label fw-bold small">Tu nombre (sin apellidos) *</label>
+              <input type="text" class="form-control" id="presLector" placeholder="Ej: María">
+            </div>
+
+            <div class="mb-3">
+              <label for="presTelefono" class="form-label fw-bold small">Teléfono (WhatsApp para avisos) *</label>
+              <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,'')">
+            </div>
+
+            <div class="mb-3">
+              <label for="presObservaciones" class="form-label fw-bold small">Observaciones (opcional)</label>
+              <input type="text" class="form-control" id="presObservaciones" placeholder="Algún comentario o grupo...">
+            </div>
+
+            <div class="alert alert-light border small p-2 mb-0">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="chkRGPD">
+                <label class="form-check-label" for="chkRGPD">
+                  <strong>[INFORMACIÓN BÁSICA DE PRIVACIDAD]</strong> La Parroquia de la Inmaculada Concepción (Alcorcón) tratará su nombre y teléfono solo para gestionar el préstamo/reserva de este libro (Art. 6.1.b RGPD). *
+                </label>
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="detenerEscanerQR()">Cancelar</button>
+            <button type="button" class="btn btn-primary fw-bold" onclick="enviarPrestamoOReserva()">Confirmar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL PANEL DE GESTIÓN PARA RESPONSABLES -->
+    <div class="modal fade" id="ModalPanelResponsable" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header bg-dark text-white">
+            <h5 class="modal-title fw-bold">🛠️ Gestión de Biblioteca · <span id="nombreRespHeader" class="text-warning"></span></h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" onclick="detenerEscanerInv()"></button>
+          </div>
+          <div class="modal-body">
+
+            <ul class="nav nav-tabs mb-3 fw-bold" id="tabsResponsable" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-prestamos-btn" data-bs-toggle="tab" data-bs-target="#tabPrestamos" type="button">
+                  📋 Préstamos y Reservas (<span id="badgeCountPrestamos">0</span>)
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-libros-btn" data-bs-toggle="tab" data-bs-target="#tabLibros" type="button" onclick="prepararNuevoLibro()">
+                  ➕ Alta / Editar Libro
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-etiquetas-btn" data-bs-toggle="tab" data-bs-target="#tabEtiquetas" type="button" onclick="filtrarEtiquetasQR()">
+                  🖨️ Imprimir Etiquetas QR
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-inventario-btn" data-bs-toggle="tab" data-bs-target="#tabInventario" type="button">
+                  📷 Inventario QR
+                </button>
+              </li>
+              <li class="nav-item" role="presentation" id="tabItemDelegaciones" style="display:none;">
+                <button class="nav-link text-danger" id="tab-delegaciones-btn" data-bs-toggle="tab" data-bs-target="#tabDelegaciones" type="button" onclick="cargarListaDelegados()">
+                  👥 Delegaciones
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content">
+              <!-- PESTAÑA 1: LISTA DE PRÉSTAMOS Y RESERVAS -->
+              <div class="tab-pane fade show active" id="tabPrestamos">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <input type="text" class="form-control form-control-sm w-50" id="buscadorPrestamosResp" placeholder="Filtrar por lector o libro..." oninput="renderizarListaPrestamosResp()">
+                  <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="recargarDatosPanelResp()">🔄 Actualizar</button>
+                </div>
+                <div class="row g-3" id="listaPrestamosResp"></div>
+              </div>
+
+              <!-- PESTAÑA 2: ALTA Y EDICIÓN DE LIBROS -->
+              <div class="tab-pane fade" id="tabLibros">
+                <div class="card border bg-light p-3">
+                  <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0" id="tituloFormLibro">Nuevo Libro en Catálogo</h6>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="prepararNuevoLibro()">Limpiar formulario</button>
+                  </div>
+                  <input type="hidden" id="libFila">
+                  <input type="hidden" id="libIdActual">
+                  <div class="row g-2">
+                    <div class="col-md-8">
+                      <label class="form-label small fw-bold">Título *</label>
+                      <input type="text" class="form-control form-control-sm" id="libTitulo">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold">Sección *</label>
+                      <select class="form-select form-select-sm" id="libSeccion"></select>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">Autor</label>
+                      <input type="text" class="form-control form-control-sm" id="libAutor">
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label small fw-bold">Editorial</label>
+                      <div class="input-group input-group-sm">
+                        <select class="form-select form-select-sm" id="libEditorial"></select>
+                        <button type="button" class="btn btn-outline-primary fw-bold" onclick="abrirCrearNuevaEditorial()" title="Añadir nueva editorial">+</button>
+                      </div>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">Colección</label>
+                      <input type="text" class="form-control form-control-sm" id="libColeccion">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Volumen</label>
+                      <input type="text" class="form-control form-control-sm" id="libVolumen">
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold">ISBN</label>
+                      <input type="text" class="form-control form-control-sm" id="libIsbn">
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small fw-bold">Año</label>
+                      <input type="text" class="form-control form-control-sm" id="libAnio">
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold">Posición (Estante) *</label>
+                      <input type="text" class="form-control form-control-sm" id="libPosicion" placeholder="Ej: M1, K2...">
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">Estado Conservación / Notas</label>
+                      <input type="text" class="form-control form-control-sm" id="libConservacion">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold">Estado Etiqueta</label>
+                      <select class="form-select form-select-sm" id="libEtiqueta">
+                        <option value="Imprimir">Imprimir</option>
+                        <option value="Impresa">Impresa</option>
+                      </select>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small fw-bold">URL Portada (Google Drive o enlace directo)</label>
+                      <input type="text" class="form-control form-control-sm" id="libPortada" placeholder="Pega aquí el enlace compartido de Google Drive...">
+                    </div>
+                    <div class="col-12 mt-3 text-end">
+                      <button type="button" class="btn btn-primary fw-bold px-4" onclick="guardarLibroDesdePanel()">💾 Guardar Libro</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 2B: IMPRIMIR ETIQUETAS QR -->
+              <div class="tab-pane fade" id="tabEtiquetas">
+                <div class="card border bg-light p-3 mb-3">
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold mb-1">Estado Etiqueta</label>
+                      <select class="form-select form-select-sm" id="filtroEtiqEstado" onchange="filtrarEtiquetasQR()">
+                        <option value="Imprimir">🖨️ Pendientes (Imprimir)</option>
+                        <option value="Impresa">✅ Ya Impresas (Impresa)</option>
+                        <option value="">Todas</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold mb-1">Estantería o Posición</label>
+                      <input type="text" class="form-control form-control-sm text-uppercase" id="filtroEtiqPos" placeholder="Ej: M (estantería) o M1" oninput="filtrarEtiquetasQR()">
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label small fw-bold mb-1">Libro (ID o Título)</label>
+                      <input type="text" class="form-control form-control-sm" id="filtroEtiqLibro" placeholder="Ej: NJ0002 o Título..." oninput="filtrarEtiquetasQR()">
+                    </div>
+                    <div class="col-md-2">
+                      <button type="button" class="btn btn-sm btn-outline-secondary w-100" onclick="limpiarFiltrosEtiquetas()">Limpiar</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div class="small fw-bold text-muted" id="resumenEtiquetasQR">0 etiquetas seleccionadas</div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="seleccionarTodasEtiquetas(true)">Marcar todas</button>
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="seleccionarTodasEtiquetas(false)">Desmarcar</button>
+                    <button type="button" class="btn btn-sm btn-success fw-bold" onclick="marcarSeleccionadasComoImpresas()">✅ Marcar como "Impresa"</button>
+                    <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="imprimirLoteEtiquetasQR()">🖨️ Imprimir Etiquetas</button>
+                  </div>
+                </div>
+
+                <div class="row g-2" id="gridPreviaEtiquetas" style="max-height: 420px; overflow-y: auto;"></div>
+              </div>
+
+              <!-- PESTAÑA 3: INVENTARIO POR ESCANEO -->
+              <div class="tab-pane fade" id="tabInventario">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <div class="card border p-3 bg-light">
+                      <h6 class="fw-bold">Escaneo de Inventario en Estantería</h6>
+                      <p class="small text-muted">Escanea la etiqueta QR de cada libro o escribe su ID para verificar su presencia en sala.</p>
+                      <div class="input-group mb-2">
+                        <input type="text" class="form-control text-uppercase" id="invInputId" placeholder="Ej: NJ0002">
+                        <button type="button" class="btn btn-primary fw-bold" onclick="registrarIdInventarioManual()">Verificar</button>
+                        <button type="button" class="btn btn-outline-dark" onclick="iniciarEscanerQR('INVENTARIO')">📷 Cámara</button>
+                      </div>
+                      <div id="contenedorEscanerInv" class="mt-2 text-center" style="display:none;">
+                        <div id="readerInvQR" style="width:100%;"></div>
+                        <button type="button" class="btn btn-sm btn-danger mt-2" onclick="detenerEscanerInv()">Cerrar cámara</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="card border p-3">
+                      <h6 class="fw-bold">Últimos libros verificados en esta sesión (<span id="countInvSesion">0</span>)</h6>
+                      <ul class="list-group list-group-flush small" id="listaInvSesion"></ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PESTAÑA 4: DELEGACIONES (SOLO VISIBLE PARA EL PROPIETARIO) -->
+              <div class="tab-pane fade" id="tabDelegaciones">
+                <div class="row g-3">
+                  <div class="col-md-5">
+                    <div class="card border bg-light p-3">
+                      <h6 class="fw-bold mb-2">Delegar Responsabilidad</h6>
+                      <p class="small text-muted">El nuevo responsable recibirá en su correo una clave inicial y deberá configurar su propia contraseña y verificación 2FA.</p>
+                      <div class="mb-2">
+                        <label class="form-label small fw-bold">Nombre del Responsable *</label>
+                        <input type="text" class="form-control form-control-sm" id="delNombre" placeholder="Ej: Juan">
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold">Correo electrónico autorizado *</label>
+                        <input type="email" class="form-control form-control-sm" id="delEmail" placeholder="correo@gmail.com">
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm fw-bold w-100" onclick="crearDelegadoUI()">➕ Conceder acceso delegado</button>
+                    </div>
+                  </div>
+                  <div class="col-md-7">
+                    <div class="card border p-3">
+                      <h6 class="fw-bold mb-2">Responsables con acceso delegado</h6>
+                      <div id="listaDelegadosContenedor" class="small text-muted">Cargando...</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="detenerEscanerInv()">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      // URL DE TU WEB APP DE APPS SCRIPT (SIN /a/~)
+      const API_URL = 'https://' + 'script.' + 'google.com' + '/macros/s/AKfycbxU0eohXCGBafD0o-xodGdEG91edvml1VrZ-XdNUKkQIf0S1MebW4sfYFIbB9x5hDSWyQ/exec';
+
+      let CLIENT_INFO = { ip: 'No detectada', disp: '' };
+      let catalogoData = { libros: [], secciones: [], editoriales: [] };
+      let librosFiltrados = [];
+      let limiteRender = 48;
+
+      let sesionResp = null;
+      let datosPanelResp = null;
+      let html5QrScanner = null;
+      let modoEscanerActual = '';
+      let contadorInv = 0;
+
+      // Puente de comunicación directa con Apps Script
+      async function callApi(fn, ...args) {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fn: fn, args: args })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Error en el servidor');
+        return json.data;
+      }
+
+      function detectarDispositivo() {
+        const ua = navigator.userAgent;
+        let so = 'Otro SO';
+        if (/Windows/i.test(ua)) so = 'PC Windows';
+        else if (/Android/i.test(ua)) so = 'Móvil/Tablet Android';
+        else if (/iPhone|iPad|iPod/i.test(ua)) so = 'iPhone/iPad (iOS)';
+        else if (/Macintosh/i.test(ua)) so = 'Mac (macOS)';
+        else if (/Linux/i.test(ua)) so = 'PC Linux';
+
+        let nav = 'Navegador';
+        if (/Edg\//i.test(ua)) nav = 'Edge';
+        else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) nav = 'Chrome';
+        else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) nav = 'Safari';
+        else if (/Firefox\//i.test(ua)) nav = 'Firefox';
+        return so + ' · ' + nav;
+      }
+
+      window.addEventListener('DOMContentLoaded', async () => {
+        const params = new URLSearchParams(window.location.search);
+        const idToken = params.get('id');
+
+        if (idToken) {
+          document.getElementById('VistaCatalogo').style.display = 'none';
+          document.querySelector('.navbar-biblio button.btn-warning').style.display = 'none';
+          document.getElementById('VistaRenovacion').style.display = 'block';
+          document.getElementById('contenedorRenovacion').innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>';
+
+          try {
+            const res = await fetch(API_URL + '?action=consultar_renovacion&id=' + encodeURIComponent(idToken));
+            const json = await res.json();
+            renderizarVistaRenovacion(json.data);
+          } catch (e) {
+            document.getElementById('contenedorRenovacion').innerHTML = '<div class="alert alert-danger">Error de conexión: ' + e.message + '</div>';
+          }
+          return;
+        }
+
+        if (localStorage.getItem('biblio_admin_lock') === '1') {
+          const link = document.getElementById('linkLoginResp');
+          if (link) link.style.display = 'none';
+        }
+        restaurarSesionLocal();
+        CLIENT_INFO.disp = detectarDispositivo();
+
+        fetch('https://' + 'api.' + 'ipify.org' + '?format=json')
+          .then(r => r.json())
+          .then(d => { if (d && d.ip) CLIENT_INFO.ip = d.ip; })
+          .catch(() => {});
+
+        document.getElementById('contadorLibros').innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-1"></span> Cargando libros...';
+
+        try {
+          const res = await fetch(API_URL + '?action=catalogo');
+          const json = await res.json();
+          if (!json.ok) throw new Error(json.error);
+          catalogoData = json.data;
+          poblarSelectoresCatalogo();
+          filtrarCatalogo();
+        } catch (err) {
+          document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
+        }
+      });
+
+      function renderizarVistaRenovacion(ESTADO) {
+        const cont = document.getElementById('contenedorRenovacion');
+        const urlFotoBandeja = 'https://' + 'lh3.' + 'googleusercontent.com' + '/d/148vb2tNPzcqN6GkWMwZUGZvUtjiDZVkS';
+
+        if (ESTADO.tipoVista === 'formulario') {
+          cont.innerHTML =
+            '<p class="fs-5 mb-2">Hola <strong>' + ESTADO.lector + '</strong>,</p>' +
+            '<p class="text-muted">Pulsa el botón inferior para confirmar la renovación del préstamo del libro:</p>' +
+            '<div class="p-3 bg-light border-start border-4 border-primary rounded mb-3">' +
+            '  <div class="small text-muted">Título del libro</div>' +
+            '  <div class="fw-bold fs-5">' + ESTADO.libro + '</div>' +
+            '</div>' +
+            '<div id="zonaBoton" class="d-grid mb-4">' +
+            '  <button type="button" id="btnConfirmarRenov" class="btn btn-primary btn-lg fw-bold" onclick="ejecutarRenovacionWeb(' + ESTADO.fila + ', ' + ESTADO.columna + ')">Confirmar Renovación</button>' +
+            '</div>' +
+            '<hr class="my-3">' +
+            '<div class="text-start">' +
+            '  <div class="fw-bold mb-1">📌 ¿Quieres devolverlo?</div>' +
+            '  <p class="small text-muted mb-2">Llévalo a la Parroquia y déjalo sobre la <strong>bandeja negra</strong> que puedes ver en la imagen:</p>' +
+            '  <div class="text-center my-2"><img src="' + urlFotoBandeja + '" alt="Bandeja negra" class="img-fluid rounded shadow-sm border"></div>' +
+            '  <p class="small text-muted text-center fst-italic mt-2 mb-0">... Cuando lo hayas dejado nos avisas.</p>' +
+            '</div>';
+        } else if (ESTADO.tipoVista === 'ya_renovado') {
+          cont.innerHTML = '<div class="alert alert-info"><h5 class="fw-bold">ℹ️ Préstamo ya renovado</h5><p class="mb-0">Hola <strong>' + ESTADO.lector + '</strong>, tu renovación del libro <strong>' + ESTADO.libro + '</strong> ya quedó registrada el <strong>' + ESTADO.fechaRenovacion + '</strong>.</p></div>';
+        } else if (ESTADO.tipoVista === 'enlace_caducado') {
+          cont.innerHTML = '<div class="alert alert-warning"><h5 class="fw-bold">⏳ Enlace caducado</h5><p class="mb-0">' + ESTADO.message + '</p></div>';
+        } else {
+          cont.innerHTML = '<div class="alert alert-danger"><h5 class="fw-bold">⚠️ Enlace no válido</h5><p class="mb-0">' + ESTADO.message + '</p></div>';
+        }
+      }
+
+      function ejecutarRenovacionWeb(fila, columna) {
+        const btn = document.getElementById('btnConfirmarRenov');
+        if (btn) btn.disabled = true;
+        Swal.fire({ title: 'Registrando renovación...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        callApi('confirmarRenovacionDesdeWeb', fila, columna)
+          .then(() => {
+            Swal.fire({ icon: 'success', title: '¡Préstamo renovado!', text: 'Muchas gracias. Recuerda devolver el libro tan pronto como termines de leerlo.' });
+            document.getElementById('zonaBoton').innerHTML = '<div class="alert alert-success text-center fw-bold mb-0">✅ ¡Hecho! Tu préstamo ha sido renovado por 15 días más.<br>Ya puedes cerrar esta ventana.</div>';
+          })
+          .catch(err => {
+            if (btn) btn.disabled = false;
+            Swal.fire('Error', err.message, 'error');
+          });
+      }
+
+      function normalizarTexto(str) {
+        return String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .trim();
+      }
+
+      function poblarSelectoresCatalogo() {
+        const selFiltro = document.getElementById('filtroSeccion');
+        const selLib = document.getElementById('libSeccion');
+        const dlLibros = document.getElementById('datalistLibros');
+        const selEdit = document.getElementById('libEditorial');
+
+        selEdit.innerHTML = '<option value="">-- Selecciona Editorial --</option>';
+        const edsOrdenadas = [...new Set(catalogoData.editoriales.map(e => e.toUpperCase()))].sort();
+        edsOrdenadas.forEach(ed => {
+          selEdit.innerHTML += '<option value="' + ed + '">' + ed + '</option>';
+        });
+
+        selFiltro.innerHTML = '<option value="">Todas las secciones</option>';
+        selLib.innerHTML = '<option value="">-- Selecciona Sección --</option>';
+        catalogoData.secciones.forEach(s => {
+          selFiltro.innerHTML += '<option value="' + s.nombre + '">' + s.nombre + '</option>';
+          selLib.innerHTML += '<option value="' + s.nombre + '">' + s.nombre + ' (' + s.codigo + ')</option>';
+        });
+
+        dlLibros.innerHTML = '';
+        catalogoData.libros.forEach(l => {
+          if (l.estado === 'Disponible') {
+            dlLibros.innerHTML += '<option value="' + l.titulo + ' [' + l.id + ']">';
+          }
+        });
+      }
+
+      function filtrarCatalogo() {
+        const q = normalizarTexto(document.getElementById('buscadorCatalogo').value);
+        const sec = document.getElementById('filtroSeccion').value;
+        const est = document.getElementById('filtroEstado').value;
+
+        librosFiltrados = catalogoData.libros.filter(l => {
+          if (sec && l.seccion !== sec) return false;
+          if (est && l.estado !== est) return false;
+          if (q) {
+            const texto = normalizarTexto(l.titulo + ' ' + l.autor + ' ' + l.editorial + ' ' + l.seccion);
+            if (!texto.includes(q)) return false;
+          }
+          return true;
+        });
+
+        limiteRender = 48;
+        renderizarGridLibros();
+      }
+
+      function limpiarFiltrosCatalogo() {
+        document.getElementById('buscadorCatalogo').value = '';
+        document.getElementById('filtroSeccion').value = '';
+        document.getElementById('filtroEstado').value = '';
+        filtrarCatalogo();
+      }
+
+      function mostrarMasLibros() {
+        limiteRender += 48;
+        renderizarGridLibros();
+      }
+
+      function renderizarGridLibros() {
+        const grid = document.getElementById('gridLibros');
+        const contador = document.getElementById('contadorLibros');
+        const cajaVerMas = document.getElementById('cajaVerMas');
+
+        contador.textContent = 'Mostrando ' + Math.min(limiteRender, librosFiltrados.length) + ' de ' + librosFiltrados.length + ' libros';
+
+        if (librosFiltrados.length === 0) {
+          grid.innerHTML = '<div class="col-12 text-center py-5 text-muted">No se encontraron libros con esos filtros.</div>';
+          cajaVerMas.style.display = 'none';
+          return;
+        }
+
+        const slice = librosFiltrados.slice(0, limiteRender);
+        let html = '';
+
+        slice.forEach(l => {
+          const badgeClass = l.estado === 'Disponible' ? 'bg-success text-white' : (l.estado === 'Reservado' ? 'bg-warning text-dark' : 'bg-danger text-white');
+          const imgHtml = l.portada
+            ? '<img src="' + l.portada + '" alt="Portada" loading="lazy" onerror="this.style.display=\'none\'">'
+            : '<span class="fs-1 text-muted">📕</span>';
+
+          const btnManita = l.estado === 'Disponible'
+            ? '<button type="button" class="btn btn-primary btn-sm rounded-pill fw-bold px-3" onclick="abrirModalPrestamo(\'' + l.id + '\', \'' + escaparComillas(l.titulo) + '\')">✋ Pedir</button>'
+            : '';
+
+          html += '<div class="col-6 col-md-4 col-lg-3">' +
+                  '  <div class="card-libro d-flex flex-column">' +
+                  '    <div class="portada-wrapper" onclick="verPortadaAmpliada(\'' + escaparComillas(l.titulo) + '\', \'' + escaparComillas(l.portada) + '\')">' +
+                  '      ' + imgHtml +
+                  '      <span class="badge-estado ' + badgeClass + '">' + l.estado + '</span>' +
+                  '    </div>' +
+                  '    <div class="p-3 d-flex flex-column flex-grow-1">' +
+                  '      <div class="seccion-tag mb-1">' + (l.seccion || 'General') + '</div>' +
+                  '      <div class="titulo-libro-card mb-1" title="' + escaparComillas(l.titulo) + '">' + l.titulo + '</div>' +
+                  '      <div class="small text-muted text-truncate mb-1">' + (l.autor || 'Autor desconocido') + '</div>' +
+                  '      <div class="small text-secondary text-truncate mb-3">' + (l.editorial || '') + '</div>' +
+                  '      <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center gap-1">' +
+                  '        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 fw-bold" onclick="verDetalleLibro(\'' + l.id + '\')">VER DETALLE</button>' +
+                  '        ' + btnManita +
+                  '      </div>' +
+                  '    </div>' +
+                  '  </div>' +
+                  '</div>';
+        });
+
+        grid.innerHTML = html;
+        cajaVerMas.style.display = librosFiltrados.length > limiteRender ? 'block' : 'none';
+      }
+
+      function escaparComillas(str) {
+        return String(str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      }
+
+      function verPortadaAmpliada(titulo, url) {
+        if (!url) return;
+        document.getElementById('tituloModalPortada').textContent = titulo;
+        document.getElementById('imgModalPortada').src = url;
+        new bootstrap.Modal(document.getElementById('ModalPortada')).show();
+      }
+
+      function verDetalleLibro(idLibro) {
+        const l = catalogoData.libros.find(item => item.id === idLibro);
+        if (!l) return;
+
+        const badgeClass = l.estado === 'Disponible' ? 'text-success' : (l.estado === 'Reservado' ? 'text-warning' : 'text-danger');
+        const portadaHtml = l.portada
+          ? '<img src="' + l.portada + '" alt="Portada" class="img-fluid rounded shadow-sm border" style="max-height: 320px; cursor: pointer;" title="Clic para ampliar" onclick="verPortadaAmpliada(\'' + escaparComillas(l.titulo) + '\', \'' + escaparComillas(l.portada) + '\')">'
+          : '<div class="border rounded bg-light d-flex flex-column align-items-center justify-content-center text-muted" style="height: 260px;"><span class="fs-1">📕</span><span class="small mt-1">Sin portada</span></div>';
+
+        let html = '<div class="row g-3 align-items-center">' +
+                   '  <div class="col-md-7">' +
+                   '    <h4 class="fw-bold mb-3">' + l.titulo + '</h4>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">AUTOR</div><div>' + (l.autor || '-') + '</div></div>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">EDITORIAL</div><div>' + (l.editorial || '-') + '</div></div>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">COLECCIÓN / VOLUMEN</div><div>' + (l.coleccion || '-') + (l.volumen ? ' (Vol. ' + l.volumen + ')' : '') + '</div></div>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">SECCIÓN</div><div>' + (l.seccion || '-') + '</div></div>' +
+                   '    <div class="row mb-2">' +
+                   '      <div class="col-6"><div class="small text-muted fw-bold">POSICIÓN</div><div class="fs-5 fw-bold">' + (l.posicion || '-') + '</div></div>' +
+                   '      <div class="col-6"><div class="small text-muted fw-bold">ID</div><div class="fs-5">' + l.id + '</div></div>' +
+                   '    </div>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">ESTADO ACTUAL</div><div class="fs-5 fw-bold ' + badgeClass + '">' + l.estado + '</div></div>' +
+                   (l.conservacion ? '<div class="alert alert-light border small py-1 px-2 mt-2 mb-0">Nota: ' + l.conservacion + '</div>' : '') +
+                   '  </div>' +
+                   '  <div class="col-md-5 text-center">' +
+                   '    ' + portadaHtml +
+                   (l.portada ? '<div class="small text-muted mt-1">Clic en la imagen para ampliar</div>' : '') +
+                   '  </div>' +
+                   '</div>';
+
+        document.getElementById('bodyDetalleLibro').innerHTML = html;
+
+        let footerHtml = '<div>';
+        if (sesionResp) {
+          footerHtml += '<button type="button" class="btn btn-outline-dark btn-sm fw-bold" data-bs-dismiss="modal" onclick="editarLibroDesdeCatalogo(\'' + l.id + '\')">✏️ Editar Ficha</button>';
+        }
+        footerHtml += '</div><div>';
+        if (l.estado === 'Disponible') {
+          footerHtml += '<button type="button" class="btn btn-primary btn-manita" data-bs-dismiss="modal" title="Pedir / Reservar este libro" onclick="abrirModalPrestamo(\'' + l.id + '\', \'' + escaparComillas(l.titulo) + '\')">✋</button>';
+        }
+        footerHtml += '</div>';
+
+        document.getElementById('footerDetalleLibro').innerHTML = footerHtml;
+        new bootstrap.Modal(document.getElementById('ModalDetalleLibro')).show();
+      }
+
+      function abrirModalPrestamo(idLibro, titulo) {
+        document.getElementById('radioSala').checked = true;
+        document.getElementById('presIdLibro').value = idLibro || '';
+        document.getElementById('presPosicionLibro').value = '';
+        document.getElementById('presLibroInput').value = titulo || '';
+        document.getElementById('presLector').value = '';
+        document.getElementById('presTelefono').value = '';
+        document.getElementById('presObservaciones').value = '';
+        document.getElementById('chkRGPD').checked = false;
+        document.getElementById('infoLibroDetectado').style.display = 'none';
+
+        if (idLibro) autocompletarLibroPrestamo(idLibro);
+        new bootstrap.Modal(document.getElementById('ModalPrestamo')).show();
+      }
+
+      function autocompletarLibroPrestamo(valor) {
+        const val = String(valor || '').trim();
+        const info = document.getElementById('infoLibroDetectado');
+        const matchId = val.match(/\[([A-Z]{2}\d{4})\]$/i);
+        const busqId = matchId ? matchId[1].toUpperCase() : val.toUpperCase();
+
+        const libro = catalogoData.libros.find(l =>
+          l.id.toUpperCase() === busqId || l.titulo.toLowerCase() === val.toLowerCase()
+        );
+
+        if (libro) {
+          document.getElementById('presIdLibro').value = libro.id;
+          document.getElementById('presPosicionLibro').value = libro.posicion;
+          if (val.toUpperCase() === libro.id.toUpperCase() || matchId) {
+            document.getElementById('presLibroInput').value = libro.titulo;
+          }
+          info.style.display = 'block';
+          info.textContent = '✓ Libro inventariado (' + libro.id + ' · Posición: ' + (libro.posicion || '-') + ')';
+        } else {
+          document.getElementById('presIdLibro').value = '';
+          document.getElementById('presPosicionLibro').value = '';
+          info.style.display = 'none';
+        }
+      }
+
+      function iniciarEscanerQR(modo) {
+        if (typeof Html5Qrcode === 'undefined') {
+          Swal.fire('Aviso', 'La librería de cámara aún está cargando, inténtalo en un segundo.', 'info');
+          return;
+        }
+        modoEscanerActual = modo;
+        const contId = modo === 'PRESTAMO' ? 'contenedorEscanerQR' : 'contenedorEscanerInv';
+        const readerId = modo === 'PRESTAMO' ? 'readerQR' : 'readerInvQR';
+        document.getElementById(contId).style.display = 'block';
+
+        html5QrScanner = new Html5Qrcode(readerId);
+        html5QrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          decodedText => {
+            const codigo = String(decodedText || '').trim().toUpperCase();
+            if (modoEscanerActual === 'PRESTAMO') {
+              detenerEscanerQR();
+              autocompletarLibroPrestamo(codigo);
+            } else {
+              detenerEscanerInv();
+              document.getElementById('invInputId').value = codigo;
+              registrarIdInventarioManual();
+            }
+          },
+          () => {}
+        ).catch(err => {
+          Swal.fire('Cámara no disponible', 'Permite el acceso a la cámara en tu navegador: ' + err, 'warning');
+          document.getElementById(contId).style.display = 'none';
+        });
+      }
+
+      function detenerEscanerQR() {
+        if (html5QrScanner && modoEscanerActual === 'PRESTAMO') {
+          html5QrScanner.stop().catch(() => {});
+          html5QrScanner = null;
+        }
+        document.getElementById('contenedorEscanerQR').style.display = 'none';
+      }
+
+      function detenerEscanerInv() {
+        if (html5QrScanner && modoEscanerActual === 'INVENTARIO') {
+          html5QrScanner.stop().catch(() => {});
+          html5QrScanner = null;
+        }
+        document.getElementById('contenedorEscanerInv').style.display = 'none';
+      }
+
+      function enviarPrestamoOReserva() {
+        const tipo = document.querySelector('input[name="tipoSolicitud"]:checked').value;
+        const tituloLibro = document.getElementById('presLibroInput').value.trim();
+        const idLibro = document.getElementById('presIdLibro').value.trim();
+        const posicion = document.getElementById('presPosicionLibro').value.trim();
+        const lector = document.getElementById('presLector').value.trim();
+        const telefono = document.getElementById('presTelefono').value.trim();
+        const observaciones = document.getElementById('presObservaciones').value.trim();
+        const acepto = document.getElementById('chkRGPD').checked;
+
+        if (!tituloLibro || !lector || telefono.length !== 9) {
+          Swal.fire('Faltan datos', 'Rellena el libro, tu nombre y un teléfono válido de 9 dígitos.', 'warning');
+          return;
+        }
+        if (!acepto) {
+          Swal.fire('Privacidad RGPD', 'Debes marcar la casilla de aceptación de protección de datos.', 'warning');
+          return;
+        }
+
+        Swal.fire({ title: 'Registrando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        callApi('registrarPrestamoOReserva', { tipo, idLibro, tituloLibro, lector, telefono, observaciones, posicion })
+          .then(res => {
+            catalogoData = res.catalogo;
+            poblarSelectoresCatalogo();
+            filtrarCatalogo();
+            bootstrap.Modal.getInstance(document.getElementById('ModalPrestamo')).hide();
+            Swal.fire('¡Registrado!', res.mensaje, 'success');
+          })
+          .catch(err => Swal.fire('No se pudo registrar', err.message, 'error'));
+      }
+      // ======================================================================
+      // ACCESO SEGURO DE RESPONSABLES + INACTIVIDAD + DELEGACIONES
+      // ======================================================================
+      function restaurarSesionLocal() {
+        const guardada = sessionStorage.getItem('biblio_resp_sesion');
+        if (guardada) {
+          try {
+            sesionResp = JSON.parse(guardada);
+            if (!comprobarCaducidadSesion()) {
+              actualizarUIResponsable();
+            }
+          } catch (e) {}
+        }
+      }
+
+      function actualizarUIResponsable() {
+        const activo = !!sesionResp;
+        reiniciarTemporizadorInactividad();
+        document.getElementById('btnAbrirPanelResp').style.display = activo ? 'inline-block' : 'none';
+        document.getElementById('btnCerrarSesionResp').style.display = activo ? 'inline-block' : 'none';
+        document.getElementById('linkLoginResp').style.display = activo ? 'none' : 'inline';
+        document.getElementById('tabItemDelegaciones').style.display = (activo && sesionResp.rol === 'PROPIETARIO') ? 'block' : 'none';
+        if (activo) {
+          document.getElementById('nombreRespHeader').textContent = sesionResp.nombre + (sesionResp.rol === 'PROPIETARIO' ? ' (Propietario)' : '');
+        }
+        filtrarCatalogo();
+      }
+
+      function cerrarSesionResponsable() {
+        sesionResp = null;
+        sessionStorage.removeItem('biblio_resp_sesion');
+        sessionStorage.removeItem('biblio_ultima_actividad');
+        clearTimeout(timerInactividad);
+        actualizarUIResponsable();
+        Swal.fire({ icon: 'info', title: 'Sesión cerrada', timer: 1800, showConfirmButton: false });
+      }
+
+      let timerInactividad = null;
+      const MINUTOS_INACTIVIDAD = 15;
+
+      function comprobarCaducidadSesion() {
+        if (!sesionResp) return false;
+        const ultimaAct = Number(sessionStorage.getItem('biblio_ultima_actividad') || '0');
+        if (ultimaAct > 0 && (Date.now() - ultimaAct) > MINUTOS_INACTIVIDAD * 60 * 1000) {
+          sesionResp = null;
+          sessionStorage.removeItem('biblio_resp_sesion');
+          sessionStorage.removeItem('biblio_ultima_actividad');
+          const modalEl = document.getElementById('ModalPanelResponsable');
+          const inst = typeof bootstrap !== 'undefined' ? bootstrap.Modal.getInstance(modalEl) : null;
+          if (inst) inst.hide();
+          actualizarUIResponsable();
+          if (typeof Swal !== 'undefined') {
+            Swal.fire('Sesión cerrada', 'Se ha cerrado la sesión automáticamente por inactividad.', 'info');
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function reiniciarTemporizadorInactividad() {
+        if (comprobarCaducidadSesion()) return;
+        clearTimeout(timerInactividad);
+        if (sesionResp) {
+          sessionStorage.setItem('biblio_ultima_actividad', String(Date.now()));
+          timerInactividad = setTimeout(comprobarCaducidadSesion, MINUTOS_INACTIVIDAD * 60 * 1000);
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) comprobarCaducidadSesion();
+      });
+      window.addEventListener('focus', comprobarCaducidadSesion);
+
+      ['click', 'mousemove', 'keypress', 'scroll', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, reiniciarTemporizadorInactividad, { passive: true });
+      });
+
+      function toggleVerPass(inputId, btn) {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        if (inp.type === 'password') {
+          inp.type = 'text';
+          btn.textContent = '🙈';
+        } else {
+          inp.type = 'password';
+          btn.textContent = '👁️';
+        }
+      }
+
+      function registrarFalloNavegador() {
+        const fallos = Number(localStorage.getItem('biblio_intentos_desconocido') || '0') + 1;
+        localStorage.setItem('biblio_intentos_desconocido', String(fallos));
+        if (fallos >= 3) {
+          localStorage.setItem('biblio_admin_lock', '1');
+          const link = document.getElementById('linkLoginResp');
+          if (link) link.style.display = 'none';
+        }
+        Swal.fire('Usuario no autorizado', '', 'error');
+      }
+
+      function abrirLoginResponsable() {
+        if (localStorage.getItem('biblio_admin_lock') === '1') {
+          Swal.fire('Usuario no autorizado', '', 'error');
+          return;
+        }
+
+        const infoDispositivo = {
+          ip: CLIENT_INFO.ip || 'No detectada',
+          navegador: CLIENT_INFO.disp || navigator.userAgent,
+          extra: window.screen.width + 'x' + window.screen.height + ' | ' + navigator.language
+        };
+
+        Swal.fire({
+          title: 'Acceso Restringido',
+          html:
+            '<div class="text-start">' +
+            '  <label class="form-label small fw-bold">Usuario</label>' +
+            '  <input type="text" id="swalBiblioUser" class="form-control mb-3" placeholder="Introduce tu usuario">' +
+            '  <label class="form-label small fw-bold">Contraseña</label>' +
+            '  <div class="input-group mb-2">' +
+            '    <input type="password" id="swalBiblioPass" class="form-control" placeholder="••••••••">' +
+            '    <button type="button" class="btn btn-outline-secondary" onclick="toggleVerPass(\'swalBiblioPass\', this)">👁️</button>' +
+            '  </div>' +
+            '  <div class="text-end">' +
+            '    <a href="#" id="linkOlvideBiblio" class="small text-decoration-none">¿Olvidaste tu contraseña?</a>' +
+            '  </div>' +
+            '</div>',
+          showCancelButton: true,
+          confirmButtonText: 'Continuar',
+          cancelButtonText: 'Cancelar',
+          didOpen: () => {
+            document.getElementById('linkOlvideBiblio').addEventListener('click', e => {
+              e.preventDefault();
+              const u = document.getElementById('swalBiblioUser').value.trim();
+              if (!u) {
+                Swal.showValidationMessage('Escribe primero tu usuario');
+                return;
+              }
+              solicitarClaveTemporalBiblio(u, infoDispositivo);
+            });
+          },
+          preConfirm: () => {
+            const email = document.getElementById('swalBiblioUser').value.trim();
+            const pass = document.getElementById('swalBiblioPass').value.trim();
+            if (!email || !pass) {
+              Swal.showValidationMessage('Introduce el usuario y la contraseña');
+              return false;
+            }
+            return { email, pass };
+          }
+        }).then(res => {
+          if (res.isConfirmed && res.value) {
+            const { email, pass } = res.value;
+            Swal.fire({ title: 'Verificando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            callApi('paso1VerificarCredenciales', email, pass, infoDispositivo)
+              .then(r => {
+                if (r.usuarioInexistente) {
+                  registrarFalloNavegador();
+                  return;
+                }
+                if (r.requiere2FA) {
+                  localStorage.removeItem('biblio_intentos_desconocido');
+                  pedirCodigo2FABiblio(email, infoDispositivo);
+                  return;
+                }
+                registrarFalloNavegador();
+              })
+              .catch(err => Swal.fire('Acceso denegado', err.message, 'error'));
+          }
+        });
+      }
+
+      function pedirCodigo2FABiblio(email, infoDispositivo) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Verificación en 2 pasos (2FA)',
+          text: 'Hemos enviado un código de 6 caracteres a tu correo autorizado. Introdúcelo para continuar:',
+          input: 'text',
+          inputAttributes: { maxlength: 6, style: 'text-align:center; font-size:1.4rem; letter-spacing:4px; text-transform:uppercase;' },
+          allowOutsideClick: false,
+          showCancelButton: true,
+          confirmButtonText: 'Verificar código',
+          cancelButtonText: 'Cancelar',
+          preConfirm: code => {
+            if (!code || code.trim().length !== 6) {
+              Swal.showValidationMessage('Introduce el código de 6 caracteres');
+              return false;
+            }
+            return code.trim().toUpperCase();
+          }
+        }).then(res => {
+          if (res.isConfirmed && res.value) {
+            Swal.fire({ title: 'Comprobando código...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi('paso2Verificar2FA', email, res.value, infoDispositivo)
+              .then(r2 => {
+                if (r2.requiereCambioPass) {
+                  forzarCambioClaveBiblio(email, infoDispositivo);
+                } else {
+                  Swal.close();
+                  sesionResp = r2.responsable;
+                  sessionStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
+                  actualizarUIResponsable();
+                  abrirPanelResponsable();
+                }
+              })
+              .catch(err => Swal.fire('Error 2FA', err.message, 'error'));
+          }
+        });
+      }
+
+      function solicitarClaveTemporalBiblio(email, infoDispositivo) {
+        Swal.fire({ title: 'Enviando clave temporal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('enviarClaveTemporalBiblio', email, infoDispositivo)
+          .then(r => {
+            if (r.usuarioInexistente) {
+              registrarFalloNavegador();
+            } else {
+              Swal.fire('Clave enviada', r.mensaje, 'success');
+            }
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function forzarCambioClaveBiblio(email, infoDispositivo) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Cambio de contraseña obligatorio',
+          html:
+            '<p class="small">Por seguridad, debes establecer una contraseña definitiva antes de entrar:</p>' +
+            '<div class="input-group mb-2">' +
+            '  <input type="password" id="swalBiblioP1" class="form-control" placeholder="Nueva contraseña (mín. 4 caracteres)">' +
+            '  <button type="button" class="btn btn-outline-secondary" onclick="toggleVerPass(\'swalBiblioP1\', this)">👁️</button>' +
+            '</div>' +
+            '<div class="input-group">' +
+            '  <input type="password" id="swalBiblioP2" class="form-control" placeholder="Repite la nueva contraseña">' +
+            '  <button type="button" class="btn btn-outline-secondary" onclick="toggleVerPass(\'swalBiblioP2\', this)">👁️</button>' +
+            '</div>',
+          allowOutsideClick: false,
+          confirmButtonText: 'Guardar y entrar',
+          preConfirm: () => {
+            const p1 = document.getElementById('swalBiblioP1').value.trim();
+            const p2 = document.getElementById('swalBiblioP2').value.trim();
+            if (p1.length < 4) { Swal.showValidationMessage('Mínimo 4 caracteres'); return false; }
+            if (p1 === '1234') { Swal.showValidationMessage('Elige una contraseña distinta de 1234'); return false; }
+            if (p1 !== p2) { Swal.showValidationMessage('Las contraseñas no coinciden'); return false; }
+            return p1;
+          }
+        }).then(res => {
+          if (res.isConfirmed && res.value) {
+            Swal.fire({ title: 'Guardando clave...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi('establecerNuevaClaveBiblio', email, res.value, infoDispositivo)
+              .then(resp => {
+                Swal.close();
+                sesionResp = resp;
+                sessionStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
+                actualizarUIResponsable();
+                abrirPanelResponsable();
+                Swal.fire('¡Bienvenido!', 'Tu nueva contraseña ya está activa.', 'success');
+              })
+              .catch(err => Swal.fire('Error', err.message, 'error'));
+          }
+        });
+      }
+
+      // FUNCIONES DE DELEGACIÓN (SOLO PROPIETARIO)
+      function cargarListaDelegados() {
+        const cont = document.getElementById('listaDelegadosContenedor');
+        cont.innerHTML = '<div class="spinner-border spinner-border-sm text-primary"></div> Cargando...';
+        callApi('obtenerDelegadosPropietario', sesionResp.email, sesionResp.clave)
+          .then(lista => renderizarDelegados(lista))
+          .catch(err => cont.innerHTML = '<div class="text-danger">' + err.message + '</div>');
+      }
+
+      function renderizarDelegados(lista) {
+        const cont = document.getElementById('listaDelegadosContenedor');
+        if (!lista || lista.length === 0) {
+          cont.innerHTML = 'No hay ninguna responsabilidad delegada actualmente.';
+          return;
+        }
+        let html = '<ul class="list-group">';
+        lista.forEach(d => {
+          const estadoBadge = d.bloqueado
+            ? '<span class="badge bg-danger ms-1">Bloqueado</span>'
+            : (d.pendienteCambio ? '<span class="badge bg-warning text-dark ms-1">Pendiente 1er acceso</span>' : '<span class="badge bg-success ms-1">Activo</span>');
+          html += '<li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">' +
+                  '  <div><strong>' + d.nombre + '</strong> (' + d.email + ')' + estadoBadge + '</div>' +
+                  '  <div class="d-flex gap-1">' +
+                  (d.bloqueado ? '<button class="btn btn-sm btn-outline-warning" onclick="accionDelegado(\'' + d.email + '\', \'DESBLOQUEAR\')">Desbloquear</button>' : '') +
+                  '    <button class="btn btn-sm btn-outline-danger" onclick="accionDelegado(\'' + d.email + '\', \'ELIMINAR\')">Revocar</button>' +
+                  '  </div>' +
+                  '</li>';
+        });
+        html += '</ul>';
+        cont.innerHTML = html;
+      }
+
+      function crearDelegadoUI() {
+        const nombre = document.getElementById('delNombre').value.trim();
+        const email = document.getElementById('delEmail').value.trim();
+        if (!nombre || !email) {
+          Swal.fire('Faltan datos', 'Introduce el nombre y el correo del delegado.', 'warning');
+          return;
+        }
+        Swal.fire({ title: 'Enviando invitación...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarDelegadoPropietario', sesionResp.email, sesionResp.clave, nombre, email, 'CREAR')
+          .then(lista => {
+            document.getElementById('delNombre').value = '';
+            document.getElementById('delEmail').value = '';
+            renderizarDelegados(lista);
+            Swal.fire('Delegación creada', 'Se ha enviado un correo al nuevo responsable con su clave inicial.', 'success');
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function accionDelegado(emailDel, accion) {
+        Swal.fire({ title: 'Procesando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarDelegadoPropietario', sesionResp.email, sesionResp.clave, '', emailDel, accion)
+          .then(lista => {
+            Swal.close();
+            renderizarDelegados(lista);
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      // PANEL DE RESPONSABLES: PRÉSTAMOS, WHATSAPP, LIBROS E INVENTARIO
+      function abrirPanelResponsable() {
+        if (!sesionResp) return;
+        const modalEl = document.getElementById('ModalPanelResponsable');
+        const inst = bootstrap.Modal.getOrCreateInstance(modalEl, { focus: false });
+        inst.show();
+        recargarDatosPanelResp();
+      }
+
+      function recargarDatosPanelResp() {
+        document.getElementById('listaPrestamosResp').innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary"></div></div>';
+        callApi('obtenerDatosPanelResponsable', sesionResp.email, sesionResp.clave)
+          .then(data => {
+            datosPanelResp = data;
+            document.getElementById('badgeCountPrestamos').textContent = data.prestamos.length;
+            renderizarListaPrestamosResp();
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function marcarDevueltoConWhatsApp(fila) {
+        const p = datosPanelResp.prestamos.find(item => item.fila === fila);
+        if (!p) return;
+
+        Swal.fire({
+          icon: 'question',
+          title: 'Registrar devolución',
+          html: '¿Confirmas la devolución de <b>' + p.libro + '</b> (' + p.lector + ')?',
+          showDenyButton: Boolean(p.telefono),
+          showCancelButton: true,
+          confirmButtonText: '📥 Devolver y enviar WhatsApp',
+          denyButtonText: 'Solo marcar devuelto',
+          cancelButtonText: 'Cancelar'
+        }).then(result => {
+          if (result.isConfirmed || result.isDenied) {
+            const enviarWa = result.isConfirmed && Boolean(p.telefono);
+            ejecutarAccionPrestamo('DEVOLVER', fila);
+
+            if (enviarWa) {
+              const hora = new Date().getHours();
+              const saludo = hora < 14 ? 'Buenos días' : 'Buenas tardes';
+              let texto = datosPanelResp.plantillas['Devolución'] || '';
+              texto = texto
+                .replace(/\[Saludo\]/g, saludo)
+                .replace(/\[Lector\]/g, p.lector)
+                .replace(/\[Responsable\]/g, sesionResp.nombre)
+                .replace(/\[Libro\]/g, p.libro)
+                .trim();
+
+              const urlWa = 'https://' + 'wa.me/34' + p.telefono + '?text=' + encodeURIComponent(texto);
+              window.open(urlWa, '_blank');
+              callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, 'MARCAR_WHATSAPP', fila, { tipo: 'Devolución' }).catch(() => {});
+            }
+          }
+        });
+      }
+
+      function renderizarListaPrestamosResp() {
+        if (!datosPanelResp) return;
+        const q = normalizarTexto(document.getElementById('buscadorPrestamosResp').value);
+        const cont = document.getElementById('listaPrestamosResp');
+
+        const lista = datosPanelResp.prestamos.filter(p =>
+          !q || normalizarTexto(p.lector + ' ' + p.libro + ' ' + p.idLibro).includes(q)
+        );
+
+        if (lista.length === 0) {
+          cont.innerHTML = '<div class="col-12 text-center text-muted py-4">No hay préstamos ni reservas activas en este momento.</div>';
+          return;
+        }
+
+        let html = '';
+        lista.forEach(p => {
+          const esReserva = p.estado === 'Reserva';
+          const badgeEstado = esReserva
+            ? '<span class="badge bg-warning text-dark">🏠 Reserva pendiente</span>'
+            : '<span class="badge bg-primary">📖 Préstamo (' + p.dias + ' días)</span>';
+
+          const badgeId = p.idLibro
+            ? '<span class="badge bg-light text-dark border">' + p.idLibro + '</span>'
+            : '<span class="badge bg-warning bg-opacity-25 text-dark border">Sin inventariar</span>';
+
+          const btnAccionPrincipal = esReserva
+            ? '<button class="btn btn-sm btn-success fw-bold" onclick="ejecutarAccionPrestamo(\'CONFIRMAR_ENTREGA_RESERVA\', ' + p.fila + ')">✅ Entregar</button>'
+            : '<button class="btn btn-sm btn-success fw-bold" onclick="marcarDevueltoConWhatsApp(' + p.fila + ')">📥 Devolver</button>';
+
+          html += '<div class="col-md-6">' +
+                  '  <div class="card border h-100 shadow-sm">' +
+                  '    <div class="card-body d-flex flex-column">' +
+                  '      <div class="d-flex justify-content-between align-items-start mb-2">' +
+                  '        ' + badgeEstado +
+                  '        <span class="small text-muted">Nº ' + p.numPrestamo + ' · ' + p.fechaPrestamo + '</span>' +
+                  '      </div>' +
+                  '      <h5 class="fw-bold mb-1">' + p.lector + ' <span class="small fw-normal text-muted">(' + (p.telefono || 'Sin tel.') + ')</span></h5>' +
+                  '      <div class="fw-semibold text-primary mb-1">' + p.libro + ' ' + badgeId + '</div>' +
+                  (p.librosPendientes ? '<div class="small text-danger fw-semibold mb-1">📚 Otros ptes: ' + p.librosPendientes + '</div>' : '') +
+                  (p.observaciones ? '<div class="small text-muted fst-italic mb-2">"' + p.observaciones + '"</div>' : '') +
+                  '      <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">' +
+                  '        <div class="btn-group">' +
+                  '          <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + p.tipoAvisoSugerido + '\')">💬 ' + p.tipoAvisoSugerido + '</button>' +
+                  '          <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>' +
+                  '          <ul class="dropdown-menu">' +
+                  '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Bienvenida\'); return false;">1. Confirmación Préstamo</a></li>' +
+                  '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'1º Recuerdo\'); return false;">2. 1º Recuerdo (15 días + Enlace Renov.)</a></li>' +
+                  '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'2º Recuerdo\'); return false;">3. 2º Recuerdo (30 días + Enlace Renov.)</a></li>' +
+                  '            <li><a class="dropdown-item text-danger" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Reclamación\'); return false;">4. Reclamación (45 días)</a></li>' +
+                  '            <li><a class="dropdown-item text-success" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Devolución\'); return false;">5. Confirmación Devolución</a></li>' +
+                  '            <li><hr class="dropdown-divider"></li>' +
+                  '            <li><a class="dropdown-item" href="#" onclick="ejecutarAccionPrestamo(\'RENOVAR_15_DIAS\', ' + p.fila + '); return false;">🔄 Anotar renovación manual (+15d)</a></li>' +
+                  '          </ul>' +
+                  '        </div>' +
+                  '        <div class="d-flex gap-1">' +
+                  '          <button class="btn btn-sm btn-outline-secondary" title="Editar préstamo y ficha del libro" onclick="abrirEditarPrestamo(' + p.fila + ')">✏️</button>' +
+                  '          ' + btnAccionPrincipal +
+                  '        </div>' +
+                  '      </div>' +
+                  '    </div>' +
+                  '  </div>' +
+                  '</div>';
+        });
+
+        cont.innerHTML = html;
+      }
+
+      function enviarWhatsAppPrestamo(fila, tipoElegido) {
+        const p = datosPanelResp.prestamos.find(item => item.fila === fila);
+        if (!p || !p.telefono) {
+          Swal.fire('Sin teléfono', 'Este registro no tiene un teléfono válido.', 'warning');
+          return;
+        }
+
+        const tipo = tipoElegido || p.tipoAvisoSugerido;
+        Swal.fire({ title: 'Preparando WhatsApp...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, 'MARCAR_WHATSAPP', fila, { tipo: tipo })
+          .then(res => {
+            datosPanelResp = res.panel;
+            renderizarListaPrestamosResp();
+
+            const hora = new Date().getHours();
+            const saludo = hora < 14 ? 'Buenos días' : 'Buenas tardes';
+            const clavePlantilla = (tipo === '1º Recuerdo' || tipo === '2º Recuerdo') ? 'Recuerdo' : tipo;
+            let texto = datosPanelResp.plantillas[clavePlantilla] || datosPanelResp.plantillas['Bienvenida'] || '';
+
+            if (tipo === 'Reserva Lista') {
+              texto = saludo + ' ' + p.lector + '.\n\nSoy ' + sesionResp.nombre + ', responsable del equipo de la Biblioteca de la Parroquia de la Inmaculada.\n\nTe avisamos de que ya tienes preparado el libro *' + p.libro + '* en la Bandeja Negra para que pases a recogerlo cuando quieras.\n\nUn cordial saludo.';
+            } else {
+              texto = texto
+                .replace(/\[Saludo\]/g, saludo)
+                .replace(/\[Lector\]/g, p.lector)
+                .replace(/\[Responsable\]/g, sesionResp.nombre)
+                .replace(/\[Libro\]/g, p.libro)
+                .replace(/\[Dias\]/g, String(p.dias))
+                .replace(/\[Dia1\]/g, p.fechaPrestamo)
+                .trim();
+
+              if (tipo === '1º Recuerdo' || tipo === '2º Recuerdo') {
+                const tokenFinal = res.tokenGenerado || p.tokenEnlace || '';
+                const baseRenov = (datosPanelResp.plantillas['Renovación'] || '').trim();
+                if (baseRenov) {
+                  const sep = baseRenov.includes('?') ? '&' : '?';
+                  texto += '\n\n' + baseRenov + sep + 'id=' + encodeURIComponent(tokenFinal);
+                }
+              }
+            }
+
+            const urlWa = 'https://' + 'wa.me/34' + p.telefono + '?text=' + encodeURIComponent(texto);
+
+            Swal.fire({
+              icon: 'success',
+              title: 'Mensaje listo (' + tipo + ')',
+              html: '<p class="small text-muted mb-3">La fecha de envío ya ha quedado registrada en la ficha.</p>' +
+                    '<a href="' + urlWa + '" target="_blank" class="btn btn-success btn-lg fw-bold w-100" onclick="Swal.close()">📲 Abrir WhatsApp y enviar</a>',
+              showConfirmButton: false,
+              showCancelButton: true,
+              cancelButtonText: 'Cerrar'
+            });
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function abrirEditarPrestamo(fila) {
+        const p = datosPanelResp.prestamos.find(item => item.fila === fila);
+        if (!p) return;
+
+        const libCat = catalogoData.libros.find(l => (p.idLibro && l.id === p.idLibro) || l.titulo.toLowerCase() === p.libro.toLowerCase());
+        const opcionesSec = catalogoData.secciones.map(s =>
+          '<option value="' + s.nombre + '"' + (libCat && libCat.seccion === s.nombre ? ' selected' : '') + '>' + s.nombre + '</option>'
+        ).join('');
+
+        const edActual = (libCat && libCat.editorial ? libCat.editorial : '').toUpperCase();
+        const edsUnicas = [...new Set(catalogoData.editoriales.map(e => e.toUpperCase()))].sort();
+        const opcionesEdit = '<option value="">-- Editorial --</option>' + edsUnicas.map(ed =>
+          '<option value="' + ed + '"' + (ed === edActual ? ' selected' : '') + '>' + ed + '</option>'
+        ).join('');
+
+        Swal.fire({
+          title: 'Editar Préstamo Nº ' + p.numPrestamo,
+          width: '650px',
+          html:
+            '<div class="text-start">' +
+            '  <div class="row g-2 mb-2">' +
+            '    <div class="col-md-6"><label class="form-label small fw-bold">Lector</label><input type="text" id="edPresLector" class="form-control form-control-sm" value="' + escaparComillas(p.lector) + '"></div>' +
+            '    <div class="col-md-6"><label class="form-label small fw-bold">Teléfono (9 dígitos)</label><input type="tel" id="edPresTel" class="form-control form-control-sm" maxlength="9" value="' + (p.telefono || '') + '"></div>' +
+            '  </div>' +
+            '  <div class="mb-2"><label class="form-label small fw-bold">Observaciones</label><input type="text" id="edPresObs" class="form-control form-control-sm" value="' + escaparComillas(p.observaciones) + '"></div>' +
+            '  <hr class="my-2">' +
+            '  <div class="small fw-bold text-primary mb-1">📅 Fechas de envío de avisos WhatsApp:</div>' +
+            '  <div class="row g-2 mb-2">' +
+            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Confirmación</label><input type="text" id="edFecConf" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioBienvenida || '') + '"></div>' +
+            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">1º Recuerdo</label><input type="text" id="edFecRec1" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo1 || '') + '"></div>' +
+            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">2º Recuerdo</label><input type="text" id="edFecRec2" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo2 || '') + '"></div>' +
+            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Reclamación</label><input type="text" id="edFecRecl" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioReclamacion || '') + '"></div>' +
+            '  </div>' +
+            '  <hr class="my-2">' +
+            '  <div class="small fw-bold text-success mb-1">📚 Ficha del Libro en Catálogo ' + (libCat ? '(' + libCat.id + ')' : '(Se dará de alta automático)') + ':</div>' +
+            '  <div class="row g-2">' +
+            '    <div class="col-md-8"><label class="form-label small mb-0">Título del Libro</label><input type="text" id="edPresLibro" class="form-control form-control-sm" value="' + escaparComillas(p.libro) + '"></div>' +
+            '    <div class="col-md-4"><label class="form-label small mb-0">Posición (Estante)</label><input type="text" id="edPresPos" class="form-control form-control-sm" placeholder="Ej: M1" value="' + escaparComillas((libCat && libCat.posicion) || p.posicion || '') + '"></div>' +
+            '    <div class="col-md-4"><label class="form-label small mb-0">Autor</label><input type="text" id="edPresAutor" class="form-control form-control-sm" value="' + escaparComillas(libCat ? libCat.autor : '') + '"></div>' +
+            '    <div class="col-md-4"><label class="form-label small mb-0">Editorial</label><select id="edPresEdit" class="form-select form-select-sm">' + opcionesEdit + '</select></div>' +
+            '    <div class="col-md-4"><label class="form-label small mb-0">Sección</label><select id="edPresSec" class="form-select form-select-sm">' + opcionesSec + '</select></div>' +
+            '  </div>' +
+            '</div>',
+          showCancelButton: true,
+          confirmButtonText: '💾 Guardar todo',
+          cancelButtonText: 'Cancelar'
+        }).then(res => {
+          if (res.isConfirmed) {
+            const extra = {
+              lector: document.getElementById('edPresLector').value.trim(),
+              telefono: document.getElementById('edPresTel').value.trim(),
+              observaciones: document.getElementById('edPresObs').value.trim(),
+              envioBienvenida: document.getElementById('edFecConf').value.trim(),
+              envioRecuerdo1: document.getElementById('edFecRec1').value.trim(),
+              envioRecuerdo2: document.getElementById('edFecRec2').value.trim(),
+              envioReclamacion: document.getElementById('edFecRecl').value.trim(),
+              libro: document.getElementById('edPresLibro').value.trim(),
+              posicion: document.getElementById('edPresPos').value.trim(),
+              autor: document.getElementById('edPresAutor').value.trim(),
+              editorial: document.getElementById('edPresEdit').value.trim(),
+              seccion: document.getElementById('edPresSec').value,
+              sincronizarCatalogo: true
+            };
+            Swal.fire({ title: 'Guardando cambios...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, 'EDITAR', fila, extra)
+              .then(r => {
+                Swal.close();
+                datosPanelResp = r.panel;
+                catalogoData = r.catalogo;
+                poblarSelectoresCatalogo();
+                renderizarListaPrestamosResp();
+                filtrarCatalogo();
+                Swal.fire('Actualizado', 'Préstamo y ficha del catálogo sincronizados.', 'success');
+              })
+              .catch(err => Swal.fire('Error', err.message, 'error'));
+          }
+        });
+      }
+
+      function ejecutarAccionPrestamo(accion, fila) {
+        Swal.fire({ title: 'Actualizando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, accion, fila, null)
+          .then(res => {
+            Swal.close();
+            datosPanelResp = res.panel;
+            catalogoData = res.catalogo;
+            document.getElementById('badgeCountPrestamos').textContent = datosPanelResp.prestamos.length;
+            renderizarListaPrestamosResp();
+            filtrarCatalogo();
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function abrirCrearNuevaEditorial() {
+        Swal.fire({
+          title: 'Nueva Editorial',
+          text: 'Se guardará automáticamente en MAYÚSCULAS en la tabla de Editoriales:',
+          input: 'text',
+          inputAttributes: { style: 'text-transform: uppercase;' },
+          showCancelButton: true,
+          confirmButtonText: 'Guardar editorial',
+          cancelButtonText: 'Cancelar',
+          preConfirm: val => {
+            if (!val || !val.trim()) {
+              Swal.showValidationMessage('Introduce el nombre de la editorial');
+              return false;
+            }
+            return val.trim().toUpperCase();
+          }
+        }).then(res => {
+          if (res.isConfirmed && res.value) {
+            Swal.fire({ title: 'Guardando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi('agregarNuevaEditorialBiblio', sesionResp.email, sesionResp.clave, res.value)
+              .then(r => {
+                catalogoData = r.catalogo;
+                poblarSelectoresCatalogo();
+                document.getElementById('libEditorial').value = r.editorial;
+                Swal.fire('Añadida', 'Editorial "' + r.editorial + '" añadida y seleccionada.', 'success');
+              })
+              .catch(err => Swal.fire('Error', err.message, 'error'));
+          }
+        });
+      }
+
+      // GESTIÓN DE LIBROS
+      function prepararNuevoLibro() {
+        document.getElementById('tituloFormLibro').textContent = 'Nuevo Libro en Catálogo';
+        document.getElementById('libFila').value = '';
+        document.getElementById('libIdActual').value = '';
+        document.getElementById('libTitulo').value = '';
+        document.getElementById('libAutor').value = '';
+        document.getElementById('libEditorial').value = '';
+        document.getElementById('libColeccion').value = '';
+        document.getElementById('libVolumen').value = '';
+        document.getElementById('libIsbn').value = '';
+        document.getElementById('libAnio').value = '';
+        document.getElementById('libPosicion').value = '';
+        document.getElementById('libConservacion').value = '';
+        document.getElementById('libPortada').value = '';
+        document.getElementById('libEtiqueta').value = 'Imprimir';
+        document.getElementById('libSeccion').value = '';
+      }
+
+      function editarLibroDesdeCatalogo(idLibro) {
+        const l = catalogoData.libros.find(item => item.id === idLibro);
+        if (!l) return;
+        abrirPanelResponsable();
+        setTimeout(() => {
+          const tabBtn = document.getElementById('tab-libros-btn');
+          new bootstrap.Tab(tabBtn).show();
+          document.getElementById('tituloFormLibro').textContent = 'Editando Libro (' + l.id + ')';
+          document.getElementById('libFila').value = l.fila;
+          document.getElementById('libIdActual').value = l.id;
+          document.getElementById('libTitulo').value = l.titulo;
+          document.getElementById('libSeccion').value = l.seccion;
+          document.getElementById('libAutor').value = l.autor;
+          document.getElementById('libEditorial').value = (l.editorial || '').toUpperCase();
+          document.getElementById('libColeccion').value = l.coleccion;
+          document.getElementById('libVolumen').value = l.volumen;
+          document.getElementById('libIsbn').value = l.isbn;
+          document.getElementById('libAnio').value = l.anio;
+          document.getElementById('libPosicion').value = l.posicion;
+          document.getElementById('libConservacion').value = l.conservacion;
+          document.getElementById('libPortada').value = l.portada;
+          document.getElementById('libEtiqueta').value = l.etiqueta || 'Imprimir';
+        }, 200);
+      }
+
+      function guardarLibroDesdePanel() {
+        const titulo = document.getElementById('libTitulo').value.trim();
+        const seccion = document.getElementById('libSeccion').value;
+        const posicion = document.getElementById('libPosicion').value.trim();
+
+        if (!titulo || !seccion) {
+          Swal.fire('Faltan datos', 'El Título y la Sección son obligatorios.', 'warning');
+          return;
+        }
+
+        const payload = {
+          fila: document.getElementById('libFila').value,
+          id: document.getElementById('libIdActual').value,
+          titulo: titulo,
+          seccion: seccion,
+          autor: document.getElementById('libAutor').value.trim(),
+          editorial: document.getElementById('libEditorial').value.trim(),
+          coleccion: document.getElementById('libColeccion').value.trim(),
+          volumen: document.getElementById('libVolumen').value.trim(),
+          isbn: document.getElementById('libIsbn').value.trim(),
+          anio: document.getElementById('libAnio').value.trim(),
+          posicion: posicion,
+          conservacion: document.getElementById('libConservacion').value.trim(),
+          portada: document.getElementById('libPortada').value.trim(),
+          etiqueta: document.getElementById('libEtiqueta').value
+        };
+
+        Swal.fire({ title: 'Guardando libro...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        callApi('guardarLibroResponsable', sesionResp.email, sesionResp.clave, payload)
+          .then(res => {
+            catalogoData = res.catalogo;
+            poblarSelectoresCatalogo();
+            filtrarCatalogo();
+            if (!payload.fila) prepararNuevoLibro();
+            Swal.fire('Guardado', res.mensaje, 'success');
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      // IMPRESIÓN DE ETIQUETAS QR EN LOTE
+      let etiquetasFiltradasActuales = [];
+
+      function limpiarFiltrosEtiquetas() {
+        document.getElementById('filtroEtiqEstado').value = 'Imprimir';
+        document.getElementById('filtroEtiqPos').value = '';
+        document.getElementById('filtroEtiqLibro').value = '';
+        filtrarEtiquetasQR();
+      }
+
+      function filtrarEtiquetasQR() {
+        const est = document.getElementById('filtroEtiqEstado').value;
+        const pos = document.getElementById('filtroEtiqPos').value.trim().toUpperCase();
+        const libQ = normalizarTexto(document.getElementById('filtroEtiqLibro').value);
+
+        etiquetasFiltradasActuales = catalogoData.libros.filter(l => {
+          if (!l.id) return false;
+          const etiqLibro = (l.etiqueta || 'Imprimir').trim();
+          if (est && etiqLibro.toLowerCase() !== est.toLowerCase()) return false;
+          if (pos && !String(l.posicion || '').toUpperCase().startsWith(pos)) return false;
+          if (libQ) {
+            const match = normalizarTexto(l.id + ' ' + l.titulo).includes(libQ);
+            if (!match) return false;
+          }
+          return true;
+        });
+
+        const grid = document.getElementById('gridPreviaEtiquetas');
+        if (etiquetasFiltradasActuales.length === 0) {
+          grid.innerHTML = '<div class="col-12 text-center text-muted py-4">No hay libros que coincidan con esos filtros.</div>';
+          actualizarContadorEtiquetas();
+          return;
+        }
+
+        let html = '';
+        etiquetasFiltradasActuales.forEach(l => {
+          const badge = (l.etiqueta || 'Imprimir') === 'Impresa'
+            ? '<span class="badge bg-success">Impresa</span>'
+            : '<span class="badge bg-warning text-dark">Imprimir</span>';
+
+          html += '<div class="col-6 col-md-4">' +
+                  '  <label class="card border p-2 h-100 d-flex flex-row align-items-center gap-2" style="cursor:pointer;">' +
+                  '    <input class="form-check-input chk-etiqueta-qr mt-0" type="checkbox" value="' + l.id + '" checked onchange="actualizarContadorEtiquetas()">' +
+                  '    <div class="overflow-hidden flex-grow-1">' +
+                  '      <div class="d-flex justify-content-between align-items-center">' +
+                  '        <strong class="text-primary">' + l.id + '</strong>' +
+                  '        <span class="badge bg-light text-dark border">' + (l.posicion || '-') + '</span>' +
+                  '      </div>' +
+                  '      <div class="small text-truncate" title="' + escaparComillas(l.titulo) + '">' + l.titulo + '</div>' +
+                  '      <div class="mt-1">' + badge + '</div>' +
+                  '    </div>' +
+                  '  </label>' +
+                  '</div>';
+        });
+
+        grid.innerHTML = html;
+        actualizarContadorEtiquetas();
+      }
+
+      function seleccionarTodasEtiquetas(estado) {
+        document.querySelectorAll('.chk-etiqueta-qr').forEach(chk => chk.checked = estado);
+        actualizarContadorEtiquetas();
+      }
+
+      function actualizarContadorEtiquetas() {
+        const marcados = document.querySelectorAll('.chk-etiqueta-qr:checked').length;
+        document.getElementById('resumenEtiquetasQR').textContent = marcados + ' de ' + etiquetasFiltradasActuales.length + ' etiquetas seleccionadas';
+      }
+
+      function obtenerIdsEtiquetasMarcadas() {
+        return Array.from(document.querySelectorAll('.chk-etiqueta-qr:checked')).map(chk => chk.value);
+      }
+
+      function marcarSeleccionadasComoImpresas() {
+        const ids = obtenerIdsEtiquetasMarcadas();
+        if (ids.length === 0) {
+          Swal.fire('Sin selección', 'Marca al menos una etiqueta.', 'warning');
+          return;
+        }
+        Swal.fire({ title: 'Actualizando estado...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('marcarEtiquetasComoImpresas', sesionResp.email, sesionResp.clave, ids)
+          .then(nuevoCat => {
+            catalogoData = nuevoCat;
+            filtrarEtiquetasQR();
+            Swal.fire('Actualizado', ids.length + ' etiqueta(s) marcadas como "Impresa".', 'success');
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function imprimirLoteEtiquetasQR() {
+        const ids = obtenerIdsEtiquetasMarcadas();
+        if (ids.length === 0) {
+          Swal.fire('Sin selección', 'Marca al menos una etiqueta para imprimir.', 'warning');
+          return;
+        }
+
+        const seleccion = catalogoData.libros.filter(l => ids.includes(l.id));
+        const win = window.open('', '_blank', 'width=900,height=700');
+        if (!win) {
+          Swal.fire('Ventana bloqueada', 'Permite las ventanas emergentes para abrir la hoja de impresión.', 'warning');
+          return;
+        }
+
+        let celdasHtml = '';
+        seleccion.forEach(l => {
+          const qrUrl = 'https://' + 'api.' + 'qrserver.com' + '/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(l.id);
+          celdasHtml += '<div class="etiqueta">' +
+                        '  <img src="' + qrUrl + '" alt="QR ' + l.id + '">' +
+                        '  <div class="id-txt">' + l.id + '</div>' +
+                        '  <div class="pos-txt">Pos: ' + (l.posicion || '-') + '</div>' +
+                        '  <div class="tit-txt">' + l.titulo + '</div>' +
+                        '</div>';
+        });
+
+        win.document.write(
+          '<!doctype html><html><head><title>Etiquetas QR - Biblioteca Inmaculada</title>' +
+          '<style>' +
+          '  body { font-family: Arial, sans-serif; margin: 10mm; }' +
+          '  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8mm; }' +
+          '  .etiqueta { border: 1px dashed #999; border-radius: 6px; padding: 6px; text-align: center; page-break-inside: avoid; }' +
+          '  .etiqueta img { width: 28mm; height: 28mm; }' +
+          '  .id-txt { font-size: 13pt; font-weight: bold; margin-top: 2px; }' +
+          '  .pos-txt { font-size: 9pt; font-weight: bold; color: #333; }' +
+          '  .tit-txt { font-size: 7.5pt; color: #555; max-height: 2.4em; overflow: hidden; margin-top: 2px; }' +
+          '  @media print { .no-print { display: none; } }' +
+          '</style></head><body>' +
+          '<div class="no-print" style="margin-bottom:15px; text-align:right;">' +
+          '  <button onclick="window.print()" style="padding:8px 16px; font-size:14px; font-weight:bold; cursor:pointer;">🖨️ Imprimir ahora</button>' +
+          '</div>' +
+          '<div class="grid">' + celdasHtml + '</div>' +
+          '</body></html>'
+        );
+        win.document.close();
+
+        callApi('marcarEtiquetasComoImpresas', sesionResp.email, sesionResp.clave, ids)
+          .then(nuevoCat => {
+            catalogoData = nuevoCat;
+            filtrarEtiquetasQR();
+          })
+          .catch(() => {});
+      }
+
+      // INVENTARIO POR ESCANEO
+      function registrarIdInventarioManual() {
+        const input = document.getElementById('invInputId');
+        const id = input.value.trim().toUpperCase();
+        if (!id) return;
+
+        Swal.fire({ title: 'Verificando ' + id + '...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('registrarEscaneoInventario', sesionResp.email, sesionResp.clave, id)
+          .then(libro => {
+            Swal.close();
+            input.value = '';
+            contadorInv++;
+            document.getElementById('countInvSesion').textContent = contadorInv;
+            const ul = document.getElementById('listaInvSesion');
+            ul.innerHTML = '<li class="list-group-item d-flex justify-content-between"><span>✅ <strong>' + libro.id + '</strong> · ' + libro.titulo + '</span><span class="badge bg-secondary">' + libro.posicion + '</span></li>' + ul.innerHTML;
+          })
+          .catch(err => Swal.fire('No encontrado', err.message, 'error'));
+      }
+    </script>
+  </body>
 </html>
