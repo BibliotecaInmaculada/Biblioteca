@@ -1368,6 +1368,8 @@
             ? '<button class="btn btn-sm btn-success fw-bold" onclick="ejecutarAccionPrestamo(\'CONFIRMAR_ENTREGA_RESERVA\', ' + p.fila + ')">✅ Entregar</button>'
             : '<button class="btn btn-sm btn-success fw-bold" onclick="marcarDevueltoConWhatsApp(' + p.fila + ')">📥 Devolver</button>';
 
+          const btnWaClass = p.tipoAvisoSugerido === 'Reclamación' ? 'btn-outline-danger' : 'btn-outline-success';
+
           html += '<div class="col-md-6">' +
                   '  <div class="card border h-100 shadow-sm">' +
                   '    <div class="card-body d-flex flex-column">' +
@@ -1381,8 +1383,8 @@
                   (p.observaciones ? '<div class="small text-muted fst-italic mb-2">"' + p.observaciones + '"</div>' : '') +
                   '      <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">' +
                   '        <div class="btn-group">' +
-                  '          <button type="button" class="btn btn-sm btn-outline-success fw-bold" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + p.tipoAvisoSugerido + '\')">💬 ' + p.tipoAvisoSugerido + '</button>' +
-                  '          <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>' +
+                  '          <button type="button" class="btn btn-sm ' + btnWaClass + ' fw-bold" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + p.tipoAvisoSugerido + '\')">💬 ' + p.tipoAvisoSugerido + '</button>' +
+                  '          <button type="button" class="btn btn-sm ' + btnWaClass + ' dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>' +
                   '          <ul class="dropdown-menu">' +
                   '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Bienvenida\'); return false;">1. Confirmación Préstamo</a></li>' +
                   '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'1º Recuerdo\'); return false;">2. 1º Recuerdo (15 días + Enlace Renov.)</a></li>' +
@@ -1405,6 +1407,7 @@
 
         cont.innerHTML = html;
       }
+
 
       function enviarWhatsAppPrestamo(fila, tipoElegido) {
         const p = datosPanelResp.prestamos.find(item => item.fila === fila);
@@ -1438,7 +1441,7 @@
                 .replace(/\[Dia1\]/g, p.fechaPrestamo)
                 .trim();
 
-              if (tipo === '1º Recuerdo' || tipo === '2º Recuerdo') {
+              if (tipo === 'Recuerdo' || tipo === '1º Recuerdo' || tipo === '2º Recuerdo') {
                 const tokenFinal = res.tokenGenerado || p.tokenEnlace || '';
                 const baseRenov = (datosPanelResp.plantillas['Renovación'] || '').trim();
                 if (baseRenov) {
@@ -1446,6 +1449,7 @@
                   texto += '\n\n' + baseRenov + sep + 'id=' + encodeURIComponent(tokenFinal);
                 }
               }
+
             }
 
             const urlWa = 'https://' + 'wa.me/34' + p.telefono + '?text=' + encodeURIComponent(texto);
