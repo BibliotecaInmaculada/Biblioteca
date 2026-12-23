@@ -286,8 +286,11 @@
               <div class="alert alert-light border small p-2 mb-0">
                 <div class="form-check">
                   <input class="form-check-input" type="checkbox" id="chkRGPD">
-                  <label class="form-check-label" for="chkRGPD">
-                    <strong>[INFORMACIÓN BÁSICA DE PRIVACIDAD]</strong> La Parroquia de la Inmaculada Concepción (Alcorcón) tratará su nombre y teléfono solo para gestionar el préstamo/reserva de este libro (Art. 6.1.b RGPD). *
+                    <label for="chkRGPD" id="cajaRGPD" class="d-flex align-items-start gap-3 p-3 rounded border border-2 border-primary bg-primary bg-opacity-10 mb-0" style="cursor: pointer; transition: all 0.2s;">
+                      <input class="form-check-input flex-shrink-0 mt-1" type="checkbox" id="chkRGPD" style="width: 1.45em; height: 1.45em; border: 2px solid #0d6efd; cursor: pointer;" onchange="document.getElementById('cajaRGPD').className = this.checked ? 'd-flex align-items-start gap-3 p-3 rounded border border-2 border-success bg-success bg-opacity-10 mb-0' : 'd-flex align-items-start gap-3 p-3 rounded border border-2 border-primary bg-primary bg-opacity-10 mb-0';">
+                      <span class="small text-dark" style="line-height: 1.35;">
+                        <strong>[INFORMACIÓN BÁSICA DE PRIVACIDAD]</strong> La Parroquia de la Inmaculada Concepción (Alcorcón) tratará su nombre y teléfono solo para gestionar el préstamo/reserva de este libro (Art. 6.1.b RGPD). *
+                      </span>
                   </label>
                 </div>
               </div>
@@ -847,6 +850,7 @@
         document.getElementById('presTelefono').value = '';
         document.getElementById('presObservaciones').value = '';
         document.getElementById('chkRGPD').checked = false;
+        document.getElementById('chkRGPD').dispatchEvent(new Event('change'));
         document.getElementById('infoLibroDetectado').style.display = 'none';
 
         if (idLibro) autocompletarLibroPrestamo(idLibro);
