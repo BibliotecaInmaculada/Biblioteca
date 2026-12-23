@@ -599,9 +599,15 @@
           const res = await fetch(API_URL + '?action=catalogo');
           const json = await res.json();
           if (!json.ok) throw new Error(json.error);
-          catalogoData = json.data;
+                    catalogoData = json.data;
           poblarSelectoresCatalogo();
           filtrarCatalogo();
+
+          // 👇 AÑADE ESTAS 3 LÍNEAS AQUÍ 👇
+          if (params.get('accion') === 'prestar' || params.has('prestar')) {
+            abrirModalPrestamo('', '');
+          }
+          
         } catch (err) {
           document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
         }
