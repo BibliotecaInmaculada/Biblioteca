@@ -247,7 +247,7 @@
             <div class="mb-3">
               <label for="presLibroInput" class="form-label fw-bold small">Título del Libro o ID (o escanea su QR) *</label>
               <div class="input-group">
-                <input type="text" class="form-control" id="presLibroInput" list="datalistLibros" placeholder="Escribe el título o escanea QR..." oninput="autocompletarLibroPrestamo(this.value)">
+                <input type="text" class="form-control" id="presLibroInput" list="datalistLibros" placeholder="Escribe el título o escanea QR..." oninput="libroEscaneadoPorQR = false; autocompletarLibroPrestamo(this.value);">
                 <button type="button" class="btn btn-outline-secondary" onclick="iniciarEscanerQR('PRESTAMO')" title="Escanear código QR">
                   📷 QR
                 </button>
@@ -271,31 +271,37 @@
 
             <div class="mb-3">
               <label for="presTelefono" class="form-label fw-bold small">Teléfono (WhatsApp para avisos) *</label>
-              <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,'')">
+              <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,''); comprobarDevolucionLector();">
             </div>
 
-            <div class="mb-3">
-              <label for="presObservaciones" class="form-label fw-bold small">Observaciones (opcional)</label>
-              <input type="text" class="form-control" id="presObservaciones" placeholder="Algún comentario o grupo...">
-            </div>
+            <!-- TARJETA AUTOMÁTICA DE DEVOLUCIÓN (SI COINCIDE EL TELÉFONO) -->
+            <div id="bloqueDevolucionLector" style="display:none;"></div>
 
-            <div class="alert alert-light border small p-2 mb-0">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="chkRGPD">
-                <label class="form-check-label" for="chkRGPD">
-                  <strong>[INFORMACIÓN BÁSICA DE PRIVACIDAD]</strong> La Parroquia de la Inmaculada Concepción (Alcorcón) tratará su nombre y teléfono solo para gestionar el préstamo/reserva de este libro (Art. 6.1.b RGPD). *
-                </label>
+            <div id="bloqueCamposPrestamo">
+              <div class="mb-3">
+                <label for="presObservaciones" class="form-label fw-bold small">Observaciones (opcional)</label>
+                <input type="text" class="form-control" id="presObservaciones" placeholder="Algún comentario o grupo...">
+              </div>
+
+              <div class="alert alert-light border small p-2 mb-0">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="chkRGPD">
+                  <label class="form-check-label" for="chkRGPD">
+                    <strong>[INFORMACIÓN BÁSICA DE PRIVACIDAD]</strong> La Parroquia de la Inmaculada Concepción (Alcorcón) tratará su nombre y teléfono solo para gestionar el préstamo/reserva de este libro (Art. 6.1.b RGPD). *
+                  </label>
+                </div>
               </div>
             </div>
 
           </div>
-          <div class="modal-footer">
+          <div class="modal-footer" id="footerModalPrestamo">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="detenerEscanerQR()">Cancelar</button>
             <button type="button" class="btn btn-primary fw-bold" onclick="enviarPrestamoOReserva()">Confirmar</button>
           </div>
         </div>
       </div>
     </div>
+
 
     <!-- MODAL PANEL DE GESTIÓN PARA RESPONSABLES -->
     <div class="modal fade" id="ModalPanelResponsable" tabindex="-1" aria-hidden="true">
