@@ -694,7 +694,8 @@
 
       window.addEventListener('DOMContentLoaded', async () => {
         const params = new URLSearchParams(window.location.search);
-        const idToken = params.get('id');
+        const tokenServidor = '<?= typeof tokenInyectado !== "undefined" ? tokenInyectado : "" ?>';
+        const idToken = params.get('id') || (tokenServidor.startsWith('<?=') ? '' : tokenServidor);
 
         if (idToken) {
           document.getElementById('VistaCatalogo').style.display = 'none';
@@ -703,14 +704,14 @@
           document.getElementById('contenedorRenovacion').innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>';
 
           try {
-            const res = await fetch(API_URL + '?action=consultar_renovacion&id=' + encodeURIComponent(idToken));
-            const json = await res.json();
-            renderizarVistaRenovacion(json.data);
+            const data = await callApi('consultarEstadoTokenRenovacion', idToken);
+            renderizarVistaRenovacion(data);
           } catch (e) {
             document.getElementById('contenedorRenovacion').innerHTML = '<div class="alert alert-danger">Error de conexión: ' + e.message + '</div>';
           }
           return;
         }
+}
 
         if (localStorage.getItem('biblio_admin_lock') === '1') {
           const link = document.getElementById('linkLoginResp');
