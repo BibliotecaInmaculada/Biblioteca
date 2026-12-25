@@ -333,11 +333,21 @@
                   📷 Inventario QR
                 </button>
               </li>
+
+              <!-- 👇 PEGA AQUÍ LA NUEVA PESTAÑA 👇 -->
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-mensajes-btn" data-bs-toggle="tab" data-bs-target="#tabMensajes" type="button" onclick="cargarPestanaMensajesWA()">
+                  💬 Mensajes WhatsApp
+                </button>
+              </li>
+              <!-- 👆 FIN DE LA NUEVA PESTAÑA 👆 -->
+
               <li class="nav-item" role="presentation" id="tabItemDelegaciones" style="display:none;">
                 <button class="nav-link text-danger" id="tab-delegaciones-btn" data-bs-toggle="tab" data-bs-target="#tabDelegaciones" type="button" onclick="cargarListaDelegados()">
                   👥 Delegaciones
                 </button>
               </li>
+
             </ul>
 
             <div class="tab-content">
@@ -486,6 +496,72 @@
                   </div>
                 </div>
               </div>
+
+              <!-- 👇 PEGA AQUÍ EL PANEL COMPLETO DE WHATSAPP 👇 -->
+              <div class="tab-pane fade" id="tabMensajes">
+                <div class="card border bg-light p-3 mb-3">
+                  <label class="form-label small fw-bold mb-1">🔗 URL base para enlaces de Renovación (1º y 2º Recuerdo):</label>
+                  <div class="input-group input-group-sm">
+                   <input type="text" class="form-control" id="waUrlRenovacion" placeholder="Pega aquí la URL base para renovaciones...">
+                    <button type="button" class="btn btn-primary fw-bold" onclick="guardarUrlRenovacionWA()">💾 Guardar URL</button>
+                  </div>
+                </div>
+
+                <div class="card border bg-light p-3 mb-3">
+                  <h6 class="fw-bold mb-2">🏷️ Etiquetas dinámicas disponibles (clic para insertar en el mensaje):</h6>
+                  <div id="contenedorTagsWA" class="d-flex flex-wrap gap-1 mb-2"></div>
+                  <div class="row g-2 align-items-center pt-2 border-top">
+                    <div class="col-md-4">
+                      <input type="text" class="form-control form-control-sm" id="nuevaTagNombre" placeholder="Nueva etiqueta (ej: Estanteria)">
+                    </div>
+                    <div class="col-md-5">
+                      <select class="form-select form-select-sm" id="nuevaTagOrigen">
+                        <option value="lector">Campo: Nombre del Lector</option>
+                        <option value="libro">Campo: Título del Libro</option>
+                        <option value="dias">Campo: Días transcurridos</option>
+                        <option value="fechaPrestamo">Campo: Fecha de Préstamo</option>
+                        <option value="numPrestamo">Campo: Nº de Préstamo</option>
+                        <option value="posicion">Campo: Estantería / Posición</option>
+                        <option value="idLibro">Campo: Código ID del Libro</option>
+                        <option value="observaciones">Campo: Observaciones</option>
+                        <option value="AUTO_SALUDO">Regla: Saludo según hora</option>
+                        <option value="AUTO_RESPONSABLE">Regla: Responsable conectado</option>
+                      </select>
+                    </div>
+                    <div class="col-md-3">
+                      <button type="button" class="btn btn-outline-primary btn-sm fw-bold w-100" onclick="crearNuevaEtiquetaWA()">➕ Crear etiqueta</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-5">
+                    <div class="card border bg-light p-3">
+                      <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0" id="tituloFormWA">Nueva Plantilla WhatsApp</h6>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="prepararNuevaPlantillaWA()">Limpiar</button>
+                      </div>
+                      <input type="hidden" id="waTipoOriginal">
+                      <div class="mb-2">
+                        <label class="form-label small fw-bold">Nombre / Tipo de Mensaje *</label>
+                        <input type="text" class="form-control form-control-sm" id="waTipoNuevo" placeholder="Ej: Bienvenida, Aviso Especial...">
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label small fw-bold">Texto del Mensaje *</label>
+                        <textarea class="form-control form-control-sm" id="waTextoMensaje" rows="7" placeholder="Escribe el mensaje y pulsa las etiquetas de arriba para insertarlas..."></textarea>
+                      </div>
+                      <button type="button" class="btn btn-success btn-sm fw-bold w-100" onclick="guardarPlantillaWAUI()">💾 Guardar Plantilla</button>
+                    </div>
+                  </div>
+                  <div class="col-md-7">
+                    <div class="card border p-3">
+                      <h6 class="fw-bold mb-2">Plantillas configuradas</h6>
+                      <div id="listaPlantillasWA" class="d-flex flex-column gap-2" style="max-height: 430px; overflow-y: auto;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- 👆 FIN DEL PANEL DE WHATSAPP 👆 -->
 
               <!-- PESTAÑA 4: DELEGACIONES (SOLO VISIBLE PARA EL PROPIETARIO) -->
               <div class="tab-pane fade" id="tabDelegaciones">
@@ -1537,31 +1613,32 @@
             renderizarListaPrestamosResp();
 
             const hora = new Date().getHours();
-            const saludo = hora < 14 ? 'Buenos días' : 'Buenas tardes';
+            const saludo = hora < 14 ? 'Buenos días' : (hora < 21 ? 'Buenas tardes' : 'Buenas noches');
             const clavePlantilla = (tipo === '1º Recuerdo' || tipo === '2º Recuerdo') ? 'Recuerdo' : tipo;
             let texto = datosPanelResp.plantillas[clavePlantilla] || datosPanelResp.plantillas['Bienvenida'] || '';
 
-            if (tipo === 'Reserva Lista') {
+            if (tipo === 'Reserva Lista' && !datosPanelResp.plantillas['Reserva Lista']) {
               texto = saludo + ' ' + p.lector + '.\n\nSoy ' + sesionResp.nombre + ', responsable del equipo de la Biblioteca de la Parroquia de la Inmaculada.\n\nTe avisamos de que ya tienes preparado el libro *' + p.libro + '* en la Bandeja Negra para que pases a recogerlo cuando quieras.\n\nUn cordial saludo.';
             } else {
-              texto = texto
-                .replace(/\[Saludo\]/g, saludo)
-                .replace(/\[Lector\]/g, p.lector)
-                .replace(/\[Responsable\]/g, sesionResp.nombre)
-                .replace(/\[Libro\]/g, p.libro)
-                .replace(/\[Dias\]/g, String(p.dias))
-                .replace(/\[Dia1\]/g, p.fechaPrestamo)
-                .trim();
+              (datosPanelResp.variablesWA || []).forEach(v => {
+                let valor = '';
+                if (v.origen === 'AUTO_SALUDO') valor = saludo;
+                else if (v.origen === 'AUTO_RESPONSABLE') valor = sesionResp.nombre;
+                else valor = p[v.origen] !== undefined && p[v.origen] !== null ? String(p[v.origen]) : '';
+
+                const regexTag = new RegExp(v.tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+                texto = texto.replace(regexTag, valor);
+              });
+              texto = texto.trim();
 
               if (tipo === 'Recuerdo' || tipo === '1º Recuerdo' || tipo === '2º Recuerdo') {
                 const tokenFinal = res.tokenGenerado || p.tokenEnlace || '';
-                const baseRenov = (datosPanelResp.plantillas['Renovación'] || '').trim();
+                const baseRenov = (datosPanelResp.urlRenovacion || '').trim();
                 if (baseRenov) {
                   const sep = baseRenov.includes('?') ? '&' : '?';
                   texto += '\n\n' + baseRenov + sep + 'id=' + encodeURIComponent(tokenFinal);
                 }
               }
-
             }
 
             const urlWa = 'https://' + 'wa.me/34' + p.telefono + '?text=' + encodeURIComponent(texto);
@@ -1578,6 +1655,167 @@
           })
           .catch(err => Swal.fire('Error', err.message, 'error'));
       }
+
+      // ======================================================================
+      // GESTIÓN DE PLANTILLAS Y ETIQUETAS WHATSAPP
+      // ======================================================================
+      function cargarPestanaMensajesWA() {
+        if (!datosPanelResp) return;
+        document.getElementById('waUrlRenovacion').value = datosPanelResp.urlRenovacion || '';
+        prepararNuevaPlantillaWA();
+        renderizarEtiquetasWA();
+        renderizarPlantillasWA();
+      }
+
+      function renderizarEtiquetasWA() {
+        const cont = document.getElementById('contenedorTagsWA');
+        const vars = datosPanelResp.variablesWA || [];
+        let html = '';
+        vars.forEach(v => {
+          html += '<div class="btn-group btn-group-sm">' +
+                  '  <button type="button" class="btn btn-outline-dark fw-bold" title="' + escaparComillas(v.desc) + '" onclick="insertarVarWA(\'' + escaparComillas(v.tag) + '\')">' + v.tag + '</button>' +
+                  '  <button type="button" class="btn btn-outline-danger px-1" title="Eliminar etiqueta" onclick="eliminarEtiquetaWA(\'' + escaparComillas(v.tag) + '\')">×</button>' +
+                  '</div>';
+        });
+        cont.innerHTML = html;
+      }
+
+      function crearNuevaEtiquetaWA() {
+        const tag = document.getElementById('nuevaTagNombre').value.trim();
+        const sel = document.getElementById('nuevaTagOrigen');
+        const origen = sel.value;
+        const desc = sel.options[sel.selectedIndex].text;
+
+        if (!tag) {
+          Swal.fire('Falta nombre', 'Escribe el nombre de la nueva etiqueta (ej: Estanteria).', 'warning');
+          return;
+        }
+        Swal.fire({ title: 'Creando etiqueta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'CREAR_VAR', '', tag, origen, desc)
+          .then(panel => {
+            datosPanelResp = panel;
+            document.getElementById('nuevaTagNombre').value = '';
+            renderizarEtiquetasWA();
+            Swal.close();
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function eliminarEtiquetaWA(tag) {
+        Swal.fire({
+          icon: 'warning',
+          title: '¿Eliminar etiqueta ' + tag + '?',
+          showCancelButton: true,
+          confirmButtonText: 'Eliminar',
+          cancelButtonText: 'Cancelar'
+        }).then(res => {
+          if (res.isConfirmed) {
+            callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'ELIMINAR_VAR', tag, '', '', '')
+              .then(panel => {
+                datosPanelResp = panel;
+                renderizarEtiquetasWA();
+              })
+              .catch(err => Swal.fire('Error', err.message, 'error'));
+          }
+        });
+      }
+
+      function prepararNuevaPlantillaWA() {
+        document.getElementById('tituloFormWA').textContent = 'Nueva Plantilla WhatsApp';
+        document.getElementById('waTipoOriginal').value = '';
+        document.getElementById('waTipoNuevo').value = '';
+        document.getElementById('waTextoMensaje').value = '';
+      }
+
+      function insertarVarWA(variable) {
+        const ta = document.getElementById('waTextoMensaje');
+        const pos = ta.selectionStart || ta.value.length;
+        ta.value = ta.value.slice(0, pos) + variable + ta.value.slice(pos);
+        ta.focus();
+      }
+
+      function renderizarPlantillasWA() {
+        const cont = document.getElementById('listaPlantillasWA');
+        const claves = Object.keys(datosPanelResp.plantillas || {});
+        if (claves.length === 0) {
+          cont.innerHTML = '<div class="text-muted small">No hay plantillas definidas.</div>';
+          return;
+        }
+        let html = '';
+        claves.forEach(tipo => {
+          const msg = datosPanelResp.plantillas[tipo];
+          html += '<div class="border rounded p-2 bg-white">' +
+                  '  <div class="d-flex justify-content-between align-items-center mb-1">' +
+                  '    <strong class="text-primary">' + tipo + '</strong>' +
+                  '    <div class="d-flex gap-1">' +
+                  '      <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="editarPlantillaWA(\'' + escaparComillas(tipo) + '\')">✏️</button>' +
+                  '      <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="eliminarPlantillaWA(\'' + escaparComillas(tipo) + '\')">🗑️</button>' +
+                  '    </div>' +
+                  '  </div>' +
+                  '  <div class="small text-muted" style="white-space: pre-wrap;">' + msg + '</div>' +
+                  '</div>';
+        });
+        cont.innerHTML = html;
+      }
+
+      function editarPlantillaWA(tipo) {
+        document.getElementById('tituloFormWA').textContent = 'Editando: ' + tipo;
+        document.getElementById('waTipoOriginal').value = tipo;
+        document.getElementById('waTipoNuevo').value = tipo;
+        document.getElementById('waTextoMensaje').value = datosPanelResp.plantillas[tipo] || '';
+      }
+
+      function guardarUrlRenovacionWA() {
+        const url = document.getElementById('waUrlRenovacion').value.trim();
+        Swal.fire({ title: 'Guardando URL...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'GUARDAR_URL_RENOVACION', '', '', '', url)
+          .then(panel => {
+            datosPanelResp = panel;
+            Swal.fire('Guardada', 'URL de renovación actualizada.', 'success');
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function guardarPlantillaWAUI() {
+        const orig = document.getElementById('waTipoOriginal').value.trim();
+        const nuevo = document.getElementById('waTipoNuevo').value.trim();
+        const texto = document.getElementById('waTextoMensaje').value.trim();
+        const accion = orig ? 'EDITAR' : 'CREAR';
+
+        Swal.fire({ title: 'Guardando plantilla...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, accion, orig, nuevo, texto, '')
+          .then(panel => {
+            datosPanelResp = panel;
+            prepararNuevaPlantillaWA();
+            renderizarPlantillasWA();
+            renderizarListaPrestamosResp();
+            Swal.fire('Guardada', 'Plantilla de WhatsApp guardada correctamente.', 'success');
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function eliminarPlantillaWA(tipo) {
+        Swal.fire({
+          icon: 'warning',
+          title: '¿Eliminar plantilla "' + tipo + '"?',
+          showCancelButton: true,
+          confirmButtonText: 'Eliminar',
+          cancelButtonText: 'Cancelar'
+        }).then(res => {
+          if (res.isConfirmed) {
+            Swal.fire({ title: 'Eliminando...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'ELIMINAR', tipo, '', '', '')
+              .then(panel => {
+                datosPanelResp = panel;
+                renderizarPlantillasWA();
+                renderizarListaPrestamosResp();
+                Swal.fire('Eliminada', 'La plantilla ha sido borrada.', 'success');
+              })
+              .catch(err => Swal.fire('Error', err.message, 'error'));
+          }
+        });
+      }
+
 
       function abrirEditarPrestamo(fila) {
         const p = datosPanelResp.prestamos.find(item => item.fila === fila);
