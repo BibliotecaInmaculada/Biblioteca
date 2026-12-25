@@ -245,10 +245,10 @@
             </div>
 
             <div class="mb-3">
-              <label for="presLibroInput" class="form-label fw-bold small">Título del Libro o ID (o escanea su QR) *</label>
+              <label for="presLibroInput" id="lblPresLibroInput" class="form-label fw-bold small">Título del Libro o ID (o escanea su QR) *</label>
               <div class="input-group">
                 <input type="text" class="form-control" id="presLibroInput" list="datalistLibros" placeholder="Escribe el título o escanea QR..." oninput="libroEscaneadoPorQR = false; autocompletarLibroPrestamo(this.value);">
-                <button type="button" class="btn btn-outline-secondary" onclick="iniciarEscanerQR('PRESTAMO')" title="Escanear código QR">
+                <button type="button" class="btn btn-outline-secondary" id="btnEscanerQRPrestamo" onclick="iniciarEscanerQR('PRESTAMO')" title="Escanear código QR">
                   📷 QR
                 </button>
               </div>
@@ -257,6 +257,7 @@
               <input type="hidden" id="presPosicionLibro">
               <div id="infoLibroDetectado" class="form-text text-success fw-semibold mt-1" style="display:none;"></div>
             </div>
+
 
             <!-- Contenedor cámara QR -->
             <div id="contenedorEscanerQR" class="mb-3 border rounded p-2 bg-light text-center" style="display:none;">
@@ -963,10 +964,23 @@
         libroEscaneadoPorQR = false;
         resetearVistaDevolucionModal();
 
+        const esLibroFijo = Boolean(idLibro);
+        const inpLibro = document.getElementById('presLibroInput');
+        const btnQr = document.getElementById('btnEscanerQRPrestamo');
+        const lblLibro = document.getElementById('lblPresLibroInput');
+
+        if (lblLibro) {
+          lblLibro.textContent = esLibroFijo ? 'Libro seleccionado *' : 'Título del Libro o ID (o escanea su QR) *';
+        }
+
         document.getElementById('radioSala').checked = true;
         document.getElementById('presIdLibro').value = idLibro || '';
         document.getElementById('presPosicionLibro').value = '';
-        document.getElementById('presLibroInput').value = titulo || '';
+        inpLibro.value = titulo || '';
+        inpLibro.readOnly = esLibroFijo;
+        inpLibro.classList.toggle('bg-light', esLibroFijo);
+        if (btnQr) btnQr.style.display = esLibroFijo ? 'none' : 'inline-block';
+
         document.getElementById('presLector').value = '';
         document.getElementById('presTelefono').value = '';
         document.getElementById('presObservaciones').value = '';
@@ -977,6 +991,8 @@
         if (idLibro) autocompletarLibroPrestamo(idLibro);
         new bootstrap.Modal(document.getElementById('ModalPrestamo')).show();
       }
+
+
 
       function autocompletarLibroPrestamo(valor) {
         const val = String(valor || '').trim();
