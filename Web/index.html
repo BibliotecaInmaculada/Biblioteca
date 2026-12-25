@@ -549,8 +549,30 @@
                         <input type="text" class="form-control form-control-sm" id="waTipoNuevo" placeholder="Ej: Bienvenida, Aviso Especial...">
                       </div>
                       <div class="mb-3">
-                        <label class="form-label small fw-bold">Texto del Mensaje *</label>
-                        <textarea class="form-control form-control-sm" id="waTextoMensaje" rows="7" placeholder="Escribe el mensaje y pulsa las etiquetas de arriba para insertarlas..."></textarea>
+                        <label class="form-label small fw-bold mb-1">Texto del Mensaje *</label>
+                        <div class="btn-toolbar gap-1 mb-1 p-1 bg-white border rounded" role="toolbar">
+                          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 fw-bold" title="Negrita (*texto*)" onclick="aplicarFormatoWA('*', '*')">B</button>
+                          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 fst-italic" title="Cursiva (_texto_)" onclick="aplicarFormatoWA('_', '_')">I</button>
+                          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 text-decoration-line-through" title="Tachado (~texto~)" onclick="aplicarFormatoWA('~', '~')">S</button>
+                          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" title="Cita destacada (> )" onclick="insertarPrefijoLineaWA('> ')">❝ Cita</button>
+                          <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" title="Lista con viñeta (- )" onclick="insertarPrefijoLineaWA('- ')">• Lista</button>
+                          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" title="Insertar cabecera estilizada" onclick="insertarVarWA('📚 𝐁𝐢𝐛𝐥𝐢𝐨𝐭𝐞𝐜𝐚 𝐈𝐧𝐦𝐚𝐜𝐮𝐥𝐚𝐝𝐚\n\n')">🏛️ Cabecera</button>
+                          <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary py-0 px-1 dropdown-toggle" data-bs-toggle="dropdown" title="Insertar emoji">😊</button>
+                            <ul class="dropdown-menu p-1" style="min-width: auto;">
+                              <li class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('📚')">📚</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('📖')">📖</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('👋')">👋</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('⏳')">⏳</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('🙏')">🙏</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('✅')">✅</button>
+                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('🔗')">🔗</button>
+                              </li>
+                            </ul>
+                          </div>
+                        </div>
+                        <textarea class="form-control form-control-sm" id="waTextoMensaje" rows="7" placeholder="Escribe el mensaje y usa los botones superiores o etiquetas..."></textarea>
                       </div>
                       <button type="button" class="btn btn-success btn-sm fw-bold w-100" onclick="guardarPlantillaWAUI()">💾 Guardar Plantilla</button>
                     </div>
@@ -564,6 +586,7 @@
                 </div>
               </div>
               <!-- 👆 FIN DEL PANEL DE WHATSAPP 👆 -->
+
 
               <!-- PESTAÑA 4: DELEGACIONES (SOLO VISIBLE PARA EL PROPIETARIO) -->
               <div class="tab-pane fade" id="tabDelegaciones">
@@ -1768,6 +1791,31 @@
         ta.value = ta.value.slice(0, pos) + variable + ta.value.slice(pos);
         ta.focus();
       }
+            function aplicarFormatoWA(izq, der) {
+        const ta = document.getElementById('waTextoMensaje');
+        const ini = ta.selectionStart || 0;
+        const fin = ta.selectionEnd || 0;
+        const sel = ta.value.slice(ini, fin);
+        const textoInsertar = sel ? (izq + sel + der) : (izq + 'texto' + der);
+
+        ta.value = ta.value.slice(0, ini) + textoInsertar + ta.value.slice(fin);
+        ta.focus();
+        if (sel) {
+          ta.setSelectionRange(ini + izq.length, ini + izq.length + sel.length);
+        } else {
+          ta.setSelectionRange(ini + izq.length, ini + izq.length + 5);
+        }
+      }
+
+      function insertarPrefijoLineaWA(prefijo) {
+        const ta = document.getElementById('waTextoMensaje');
+        const pos = ta.selectionStart || 0;
+        const inicioLinea = ta.value.lastIndexOf('\n', pos - 1) + 1;
+        ta.value = ta.value.slice(0, inicioLinea) + prefijo + ta.value.slice(inicioLinea);
+        ta.focus();
+        ta.setSelectionRange(pos + prefijo.length, pos + prefijo.length);
+      }
+
 
       function renderizarPlantillasWA() {
         const cont = document.getElementById('listaPlantillasWA');
