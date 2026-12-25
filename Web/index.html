@@ -1543,6 +1543,9 @@
           return;
         }
 
+        const plantillasFijas = ['Bienvenida', 'Recuerdo', 'Reclamación', 'Devolución', 'Reserva Lista'];
+        const clavesExtras = Object.keys(datosPanelResp.plantillas || {}).filter(k => !plantillasFijas.includes(k));
+
         let html = '';
         lista.forEach(p => {
           const esReserva = p.estado === 'Reserva';
@@ -1559,6 +1562,10 @@
             : '<button class="btn btn-sm btn-success fw-bold" onclick="marcarDevueltoConWhatsApp(' + p.fila + ')">📥 Devolver</button>';
 
           const btnWaClass = p.tipoAvisoSugerido === 'Reclamación' ? 'btn-outline-danger' : 'btn-outline-success';
+
+          const extrasPlantillas = clavesExtras
+            .map(k => '<li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + escaparComillas(k) + '\'); return false;">💬 ' + k + '</a></li>')
+            .join('');
 
           html += '<div class="col-md-6">' +
                   '  <div class="card border h-100 shadow-sm">' +
@@ -1581,6 +1588,7 @@
                   '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'2º Recuerdo\'); return false;">3. 2º Recuerdo (30 días + Enlace Renov.)</a></li>' +
                   '            <li><a class="dropdown-item text-danger" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Reclamación\'); return false;">4. Reclamación (45 días)</a></li>' +
                   '            <li><a class="dropdown-item text-success" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Devolución\'); return false;">5. Confirmación Devolución</a></li>' +
+                  '            ' + extrasPlantillas +
                   '            <li><hr class="dropdown-divider"></li>' +
                   '            <li><a class="dropdown-item" href="#" onclick="ejecutarAccionPrestamo(\'RENOVAR_15_DIAS\', ' + p.fila + '); return false;">🔄 Anotar renovación manual (+15d)</a></li>' +
                   '          </ul>' +
