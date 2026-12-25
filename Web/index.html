@@ -502,7 +502,7 @@
                 <div class="card border bg-light p-3 mb-3">
                   <label class="form-label small fw-bold mb-1">🔗 URL base para enlaces de Renovación (1º y 2º Recuerdo):</label>
                   <div class="input-group input-group-sm">
-                   <input type="text" class="form-control" id="waUrlRenovacion" placeholder="Pega aquí la URL base para renovaciones...">
+                    <input type="text" class="form-control" id="waUrlRenovacion" placeholder="Pega aquí la URL base para renovaciones...">
                     <button type="button" class="btn btn-primary fw-bold" onclick="guardarUrlRenovacionWA()">💾 Guardar URL</button>
                   </div>
                 </div>
@@ -511,6 +511,7 @@
                   <h6 class="fw-bold mb-2">🏷️ Etiquetas dinámicas disponibles (clic para insertar en el mensaje):</h6>
                   <div id="contenedorTagsWA" class="d-flex flex-wrap gap-1 mb-2"></div>
                   <div class="row g-2 align-items-center pt-2 border-top">
+                    <input type="hidden" id="tagOriginalEdit">
                     <div class="col-md-4">
                       <input type="text" class="form-control form-control-sm" id="nuevaTagNombre" placeholder="Nueva etiqueta (ej: Estanteria)">
                     </div>
@@ -528,8 +529,9 @@
                         <option value="AUTO_RESPONSABLE">Regla: Responsable conectado</option>
                       </select>
                     </div>
-                    <div class="col-md-3">
-                      <button type="button" class="btn btn-outline-primary btn-sm fw-bold w-100" onclick="crearNuevaEtiquetaWA()">➕ Crear etiqueta</button>
+                    <div class="col-md-3 d-flex gap-1">
+                      <button type="button" class="btn btn-outline-primary btn-sm fw-bold flex-grow-1" id="btnGuardarTagWA" onclick="crearNuevaEtiquetaWA()">➕ Crear</button>
+                      <button type="button" class="btn btn-outline-secondary btn-sm" id="btnCancelarTagWA" style="display:none;" onclick="limpiarFormEtiquetaWA()">✕</button>
                     </div>
                   </div>
                 </div>
@@ -1672,34 +1674,59 @@
         const vars = datosPanelResp.variablesWA || [];
         let html = '';
         vars.forEach(v => {
-          html += '<div class="btn-group btn-group-sm">' +
-                  '  <button type="button" class="btn btn-outline-dark fw-bold" title="' + escaparComillas(v.desc) + '" onclick="insertarVarWA(\'' + escaparComillas(v.tag) + '\')">' + v.tag + '</button>' +
-                  '  <button type="button" class="btn btn-outline-danger px-1" title="Eliminar etiqueta" onclick="eliminarEtiquetaWA(\'' + escaparComillas(v.tag) + '\')">×</button>' +
+          html += '<div class="border rounded bg-white p-1 px-2 d-flex align-items-center gap-1 shadow-sm">' +
+                  '  <div>' +
+                  '    <button type="button" class="btn btn-link btn-sm fw-bold p-0 text-decoration-none text-dark" title="Clic para insertar en mensaje" onclick="insertarVarWA(\'' + escaparComillas(v.tag) + '\')">' + v.tag + '</button>' +
+                  '    <div class="text-muted" style="font-size: 0.7rem; line-height: 1.1;">' + v.desc + '</div>' +
+                  '  </div>' +
+                  '  <button type="button" class="btn btn-sm btn-link text-secondary p-0 ms-1" title="Editar etiqueta" onclick="prepararEditarEtiquetaWA(\'' + escaparComillas(v.tag) + '\')">✏️</button>' +
+                  '  <button type="button" class="btn btn-sm btn-link text-danger p-0" title="Eliminar etiqueta" onclick="eliminarEtiquetaWA(\'' + escaparComillas(v.tag) + '\')">×</button>' +
                   '</div>';
         });
         cont.innerHTML = html;
       }
 
+      function prepararEditarEtiquetaWA(tag) {
+        const v = (datosPanelResp.variablesWA || []).find(item => item.tag === tag);
+        if (!v) return;
+        document.getElementById('tagOriginalEdit').value = v.tag;
+        document.getElementById('nuevaTagNombre').value = v.tag.replace(/^\[|\]$/g, '');
+        document.getElementById('nuevaTagOrigen').value = v.origen;
+        document.getElementById('btnGuardarTagWA').textContent = '💾 Guardar';
+        document.getElementById('btnCancelarTagWA').style.display = 'inline-block';
+      }
+
+      function limpiarFormEtiquetaWA() {
+        document.getElementById('tagOriginalEdit').value = '';
+        document.getElementById('nuevaTagNombre').value = '';
+        document.getElementById('nuevaTagOrigen').selectedIndex = 0;
+        document.getElementById('btnGuardarTagWA').textContent = '➕ Crear';
+        document.getElementById('btnCancelarTagWA').style.display = 'none';
+      }
+
       function crearNuevaEtiquetaWA() {
+        const orig = document.getElementById('tagOriginalEdit').value.trim();
         const tag = document.getElementById('nuevaTagNombre').value.trim();
         const sel = document.getElementById('nuevaTagOrigen');
         const origen = sel.value;
         const desc = sel.options[sel.selectedIndex].text;
+        const accion = orig ? 'EDITAR_VAR' : 'CREAR_VAR';
 
         if (!tag) {
-          Swal.fire('Falta nombre', 'Escribe el nombre de la nueva etiqueta (ej: Estanteria).', 'warning');
+          Swal.fire('Falta nombre', 'Escribe el nombre de la etiqueta (ej: Estanteria).', 'warning');
           return;
         }
-        Swal.fire({ title: 'Creando etiqueta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'CREAR_VAR', '', tag, origen, desc)
+        Swal.fire({ title: 'Guardando etiqueta...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, accion, orig, tag, origen, desc)
           .then(panel => {
             datosPanelResp = panel;
-            document.getElementById('nuevaTagNombre').value = '';
+            limpiarFormEtiquetaWA();
             renderizarEtiquetasWA();
             Swal.close();
           })
           .catch(err => Swal.fire('Error', err.message, 'error'));
       }
+
 
       function eliminarEtiquetaWA(tag) {
         Swal.fire({
