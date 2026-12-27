@@ -177,10 +177,22 @@
             </select>
           </div>
         </div>
-        <div class="d-flex justify-content-between align-items-center mt-2 small text-muted">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 small text-muted">
           <span id="contadorLibros">Cargando catálogo...</span>
-          <a href="#" class="text-decoration-none" onclick="limpiarFiltrosCatalogo(); return false;">Limpiar filtros</a>
+          <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-1">
+              <label for="selectTamPagina" class="mb-0">Ver:</label>
+              <select id="selectTamPagina" class="form-select form-select-sm py-0 px-2" style="width: auto;" onchange="cambiarTamPagina(this.value)">
+                <option value="24" selected>24</option>
+                <option value="48">48</option>
+                <option value="96">96</option>
+                <option value="9999">Todos</option>
+              </select>
+            </div>
+            <a href="#" class="text-decoration-none" onclick="limpiarFiltrosCatalogo(); return false;">Limpiar filtros</a>
+          </div>
         </div>
+
       </div>
 
       <div class="row g-3" id="gridLibros"></div>
@@ -649,7 +661,16 @@
       let CLIENT_INFO = { ip: 'No detectada', disp: '' };
       let catalogoData = { libros: [], secciones: [], editoriales: [] };
       let librosFiltrados = [];
-      let limiteRender = 24;
+          let tamPagina = Number(localStorage.getItem('biblio_tam_pagina') || '24');
+      let limiteRender = tamPagina;
+
+      function cambiarTamPagina(val) {
+        tamPagina = Number(val) || 24;
+        localStorage.setItem('biblio_tam_pagina', String(tamPagina));
+        limiteRender = tamPagina;
+        renderizarGridLibros();
+      }
+
 
       let sesionResp = null;
       let datosPanelResp = null;
@@ -702,6 +723,8 @@
         const params = new URLSearchParams(window.location.search);
         const tokenServidor = '<?= typeof tokenInyectado !== "undefined" ? tokenInyectado : "" ?>';
         const idToken = params.get('id') || (tokenServidor.startsWith('<?=') ? '' : tokenServidor);
+        const selTam = document.getElementById('selectTamPagina'); 
+        if (selTam) selTam.value = String(tamPagina);
 
         if (idToken) {
           document.getElementById('VistaCatalogo').style.display = 'none';
@@ -867,7 +890,7 @@
           return true;
         });
 
-        limiteRender = 24;
+        limiteRender = tamPagina;
         renderizarGridLibros();
       }
 
@@ -879,7 +902,7 @@
       }
 
       function mostrarMasLibros() {
-        limiteRender += 24;
+        limiteRender += tamPagina;
         renderizarGridLibros();
       }
 
