@@ -731,7 +731,6 @@
           .then(d => { if (d && d.ip) CLIENT_INFO.ip = d.ip; })
           .catch(() => {});
 
-        document.getElementById('contadorLibros').innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-1"></span> Cargando libros...';
         // 1. Pintar al instante desde la caché del móvil (0 segundos de espera)
         let hayCacheLocal = false;
         try {
