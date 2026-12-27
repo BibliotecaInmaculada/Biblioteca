@@ -24,6 +24,7 @@
         background-color: #f4f6f9;
         color: #212529;
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        overscroll-behavior-y: contain;
       }
       .navbar-biblio {
         background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
@@ -129,6 +130,9 @@
           </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
+          <a href="https://bibliotecainmaculada.github.io/Biblioteca/" target="_blank" rel="noopener" class="btn btn-outline-light fw-semibold">
+            ❓ Ayuda
+          </a>
           <button type="button" class="btn btn-warning fw-bold shadow-sm" onclick="abrirModalPrestamo('', '')">
             ✋ Pedir / Reservar Libro
           </button>
@@ -141,6 +145,7 @@
         </div>
       </div>
     </div>
+
 
     <!-- VISTA DE RENOVACIÓN DE PRÉSTAMO (CUANDO VIENE ?id=TOKEN) -->
     <div id="VistaRenovacion" class="container py-5" style="display:none; max-width: 600px;">
@@ -727,18 +732,43 @@
           .catch(() => {});
 
         document.getElementById('contadorLibros').innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-1"></span> Cargando libros...';
+        // 1. Pintar al instante desde la caché del móvil (0 segundos de espera)
+        let hayCacheLocal = false;
         try {
-          catalogoData = await callApi('obtenerCatalogoPublico');
-          poblarSelectoresCatalogo();
-          filtrarCatalogo();
-
-          if (params.get('accion') === 'prestar' || params.has('prestar')) {
-            abrirModalPrestamo('', '');
+          const cacheStr = localStorage.getItem('biblio_catalogo_cache');
+          if (cacheStr) {
+            catalogoData = JSON.parse(cacheStr);
+            poblarSelectoresCatalogo();
+            filtrarCatalogo();
+            hayCacheLocal = true;
           }
-        } catch (err) {
-          document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
+        } catch (e) {}
+
+        if (!hayCacheLocal) {
+          document.getElementById('contadorLibros').innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-1"></span> Cargando libros...';
         }
 
+        if (params.get('accion') === 'prestar' || params.has('prestar')) {
+          abrirModalPrestamo('', '');
+        }
+
+        // 2. Actualizar en segundo plano desde Google Sheets sin bloquear la vista
+        callApi('obtenerCatalogoPublico')
+          .then(data => {
+            const nuevoJson = JSON.stringify(data);
+            const anteriorJson = localStorage.getItem('biblio_catalogo_cache');
+            if (nuevoJson !== anteriorJson) {
+              catalogoData = data;
+              try { localStorage.setItem('biblio_catalogo_cache', nuevoJson); } catch (e) {}
+              poblarSelectoresCatalogo();
+              filtrarCatalogo();
+            }
+          })
+          .catch(err => {
+            if (!hayCacheLocal) {
+              document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
+            }
+    
       });
 
       function renderizarVistaRenovacion(ESTADO) {
@@ -1130,6 +1160,8 @@
         callApi('confirmarDevolucionPorLector', fila)
           .then(res => {
             catalogoData = res.catalogo;
+            try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
+
             poblarSelectoresCatalogo();
             filtrarCatalogo();
             bootstrap.Modal.getInstance(document.getElementById('ModalPrestamo')).hide();
@@ -1163,6 +1195,8 @@
 
           .then(res => {
             catalogoData = res.catalogo;
+            try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
+
             poblarSelectoresCatalogo();
             filtrarCatalogo();
             bootstrap.Modal.getInstance(document.getElementById('ModalPrestamo')).hide();
@@ -2003,6 +2037,8 @@
             Swal.close();
             datosPanelResp = res.panel;
             catalogoData = res.catalogo;
+            try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
+
             document.getElementById('badgeCountPrestamos').textContent = datosPanelResp.prestamos.length;
             renderizarListaPrestamosResp();
             filtrarCatalogo();
@@ -2117,6 +2153,8 @@
         callApi('guardarLibroResponsable', sesionResp.email, sesionResp.clave, payload)
           .then(res => {
             catalogoData = res.catalogo;
+            try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
+
             poblarSelectoresCatalogo();
             filtrarCatalogo();
             if (!payload.fila) prepararNuevoLibro();
