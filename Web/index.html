@@ -577,7 +577,7 @@
                           <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" title="Insertar cabecera estilizada" onclick="insertarVarWA('📚 𝐁𝐢𝐛𝐥𝐢𝐨𝐭𝐞𝐜𝐚 𝐈𝐧𝐦𝐚𝐜𝐮𝐥𝐚𝐝𝐚\n\n')">🏛️ Cabecera</button>
                           <div class="btn-group btn-group-sm">
                             <button type="button" class="btn btn-outline-secondary py-0 px-1 dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Repositorio de emojis">😊</button>
-                            <div class="dropdown-menu p-2 shadow" id="menuEmojisWA" style="min-width: 230px;"></div>
+                            <div class="dropdown-menu p-2 shadow" id="menuEmojisWA" style="min-width: 290px;"></div>
                           </div>
 
                         </div>
@@ -1885,20 +1885,21 @@
         const menu = document.getElementById('menuEmojisWA');
         if (!menu || !datosPanelResp) return;
         const lista = datosPanelResp.emojisWA || [];
-        let html = '<div class="d-flex flex-wrap gap-1 mb-2">';
+        let html = '<div class="d-flex flex-wrap gap-2 mb-3">';
         lista.forEach(em => {
           html += '<div class="position-relative d-inline-block">' +
-                  '  <button type="button" class="btn btn-sm btn-light border px-2" onclick="insertarVarWA(\'' + escaparComillas(em) + '\')">' + em + '</button>' +
-                  '  <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="cursor:pointer; font-size:0.55rem; padding:2px 4px;" title="Quitar emoji" onclick="eliminarEmojiWA(\'' + escaparComillas(em) + '\')">×</span>' +
+                  '  <button type="button" class="btn btn-light border p-0 d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; font-size: 1.4rem;" onclick="insertarVarWA(\'' + escaparComillas(em) + '\')">' + em + '</button>' +
+                  '  <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="cursor:pointer; font-size:0.65rem; padding:3px 5px;" title="Quitar emoji" onclick="eliminarEmojiWA(\'' + escaparComillas(em) + '\')">×</span>' +
                   '</div>';
         });
         html += '</div>' +
-                '<div class="input-group input-group-sm pt-1 border-top">' +
-                '  <input type="text" class="form-control" id="nuevoEmojiInput" placeholder="Pega emoji..." maxlength="8">' +
-                '  <button type="button" class="btn btn-outline-primary fw-bold" onclick="agregarEmojiWA()">➕</button>' +
+                '<div class="input-group pt-2 border-top">' +
+                '  <input type="text" class="form-control" id="nuevoEmojiInput" placeholder="Pega emoji..." maxlength="8" style="font-size: 1.1rem;">' +
+                '  <button type="button" class="btn btn-outline-primary fw-bold px-3" onclick="agregarEmojiWA()">➕</button>' +
                 '</div>';
         menu.innerHTML = html;
       }
+
 
       function agregarEmojiWA() {
         const inp = document.getElementById('nuevoEmojiInput');
