@@ -288,7 +288,7 @@
             </div>
 
             <div class="mb-3">
-              <label for="presTelefono" class="form-label fw-bold small">Teléfono (WhatsApp para avisos) *</label>
+              <label for="presTelefono" class="form-label fw-bold small">Teléfono (sApp para avisos) *</label>
               <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,''); comprobarDevolucionLector();">
             </div>
 
@@ -576,19 +576,10 @@
                           <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" title="Lista con viñeta (- )" onclick="insertarPrefijoLineaWA('- ')">• Lista</button>
                           <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" title="Insertar cabecera estilizada" onclick="insertarVarWA('📚 𝐁𝐢𝐛𝐥𝐢𝐨𝐭𝐞𝐜𝐚 𝐈𝐧𝐦𝐚𝐜𝐮𝐥𝐚𝐝𝐚\n\n')">🏛️ Cabecera</button>
                           <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-outline-secondary py-0 px-1 dropdown-toggle" data-bs-toggle="dropdown" title="Insertar emoji">😊</button>
-                            <ul class="dropdown-menu p-1" style="min-width: auto;">
-                              <li class="d-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('📚')">📚</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('📖')">📖</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('👋')">👋</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('⏳')">⏳</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('🙏')">🙏</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('✅')">✅</button>
-                                <button type="button" class="btn btn-sm btn-light" onclick="insertarVarWA('🔗')">🔗</button>
-                              </li>
-                            </ul>
+                            <button type="button" class="btn btn-outline-secondary py-0 px-1 dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" title="Repositorio de emojis">😊</button>
+                            <div class="dropdown-menu p-2 shadow" id="menuEmojisWA" style="min-width: 230px;"></div>
                           </div>
+
                         </div>
                         <textarea class="form-control form-control-sm" id="waTextoMensaje" rows="7" placeholder="Escribe el mensaje y usa los botones superiores o etiquetas..."></textarea>
                       </div>
@@ -1771,6 +1762,7 @@
         prepararNuevaPlantillaWA();
         renderizarEtiquetasWA();
         renderizarPlantillasWA();
+        renderizarEmojisWA();
       }
 
       function renderizarEtiquetasWA() {
@@ -1889,6 +1881,45 @@
         ta.setSelectionRange(pos + prefijo.length, pos + prefijo.length);
       }
 
+      function renderizarEmojisWA() {
+        const menu = document.getElementById('menuEmojisWA');
+        if (!menu || !datosPanelResp) return;
+        const lista = datosPanelResp.emojisWA || [];
+        let html = '<div class="d-flex flex-wrap gap-1 mb-2">';
+        lista.forEach(em => {
+          html += '<div class="position-relative d-inline-block">' +
+                  '  <button type="button" class="btn btn-sm btn-light border px-2" onclick="insertarVarWA(\'' + escaparComillas(em) + '\')">' + em + '</button>' +
+                  '  <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="cursor:pointer; font-size:0.55rem; padding:2px 4px;" title="Quitar emoji" onclick="eliminarEmojiWA(\'' + escaparComillas(em) + '\')">×</span>' +
+                  '</div>';
+        });
+        html += '</div>' +
+                '<div class="input-group input-group-sm pt-1 border-top">' +
+                '  <input type="text" class="form-control" id="nuevoEmojiInput" placeholder="Pega emoji..." maxlength="8">' +
+                '  <button type="button" class="btn btn-outline-primary fw-bold" onclick="agregarEmojiWA()">➕</button>' +
+                '</div>';
+        menu.innerHTML = html;
+      }
+
+      function agregarEmojiWA() {
+        const inp = document.getElementById('nuevoEmojiInput');
+        const em = inp.value.trim();
+        if (!em) return;
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'CREAR_EMOJI', '', em, '', '')
+          .then(panel => {
+            datosPanelResp = panel;
+            renderizarEmojisWA();
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
+
+      function eliminarEmojiWA(em) {
+        callApi('guardarPlantillaWhatsApp', sesionResp.email, sesionResp.clave, 'ELIMINAR_EMOJI', em, '', '', '')
+          .then(panel => {
+            datosPanelResp = panel;
+            renderizarEmojisWA();
+          })
+          .catch(err => Swal.fire('Error', err.message, 'error'));
+      }
 
       function renderizarPlantillasWA() {
         const cont = document.getElementById('listaPlantillasWA');
