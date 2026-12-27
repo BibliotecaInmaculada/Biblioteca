@@ -649,7 +649,7 @@
       let CLIENT_INFO = { ip: 'No detectada', disp: '' };
       let catalogoData = { libros: [], secciones: [], editoriales: [] };
       let librosFiltrados = [];
-      let limiteRender = 48;
+      let limiteRender = 24;
 
       let sesionResp = null;
       let datosPanelResp = null;
@@ -867,7 +867,7 @@
           return true;
         });
 
-        limiteRender = 48;
+        limiteRender = 24;
         renderizarGridLibros();
       }
 
@@ -879,7 +879,7 @@
       }
 
       function mostrarMasLibros() {
-        limiteRender += 48;
+        limiteRender += 24;
         renderizarGridLibros();
       }
 
