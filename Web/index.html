@@ -1344,6 +1344,11 @@
 
       function actualizarUIResponsable() {
         const activo = !!sesionResp;
+        if (activo) {
+          try {
+            localStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
+          } catch (e) {}
+        }
         reiniciarTemporizadorInactividad();
         document.getElementById('btnAbrirPanelResp').style.display = activo ? 'inline-block' : 'none';
         document.getElementById('btnCerrarSesionResp').style.display = activo ? 'inline-block' : 'none';
@@ -1354,6 +1359,7 @@
         }
         filtrarCatalogo();
       }
+
 
       function cerrarSesionResponsable() {
         sesionResp = null;
