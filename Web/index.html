@@ -281,15 +281,21 @@
               <div id="readerQR" style="width:100%;"></div>
               <button type="button" class="btn btn-sm btn-danger mt-2" onclick="detenerEscanerQR()">Cerrar cámara</button>
             </div>
-
-            <div class="mb-3">
-              <label for="presLector" class="form-label fw-bold small">Tu nombre (sin apellidos) *</label>
-              <input type="text" class="form-control" id="presLector" placeholder="Ej: María">
-            </div>
-
-            <div class="mb-3">
-              <label for="presTelefono" class="form-label fw-bold small">Teléfono (sApp para avisos) *</label>
-              <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,''); comprobarDevolucionLector();">
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-12" id="colCamposLector">
+                <div class="mb-2">
+                  <label for="presLector" class="form-label fw-bold small">Tu nombre (sin apellidos) *</label>
+                  <input type="text" class="form-control" id="presLector" placeholder="Ej: María">
+                </div>
+                <div>
+                  <label for="presTelefono" class="form-label fw-bold small">Teléfono (WhatsApp para avisos) *</label>
+                  <input type="tel" class="form-control" id="presTelefono" placeholder="Ej: 600123456" maxlength="9" oninput="this.value=this.value.replace(/\D/g,''); comprobarDevolucionLector();">
+                </div>
+              </div>
+              <div class="col-4 text-center" id="colPortadaPrestamo" style="display:none;">
+                <img id="imgPortadaPrestamo" src="" alt="Portada" class="img-fluid rounded border shadow-sm" style="max-height: 135px; cursor: pointer;" title="Clic para ampliar">
+                <div class="text-muted mt-1" style="font-size: 0.68rem;">Portada</div>
+              </div>
             </div>
 
             <!-- TARJETA AUTOMÁTICA DE DEVOLUCIÓN (SI COINCIDE EL TELÉFONO) -->
@@ -1030,6 +1036,7 @@
         document.getElementById('chkRGPD').checked = false;
         document.getElementById('chkRGPD').dispatchEvent(new Event('change'));
         document.getElementById('infoLibroDetectado').style.display = 'none';
+        actualizarPortadaModalPrestamo(null);
 
         if (idLibro) autocompletarLibroPrestamo(idLibro);
         new bootstrap.Modal(document.getElementById('ModalPrestamo')).show();
@@ -1048,6 +1055,7 @@
         );
 
         if (libro) {
+          actualizarPortadaModalPrestamo(libro);
           document.getElementById('presIdLibro').value = libro.id;
           document.getElementById('presPosicionLibro').value = libro.posicion;
           if (val.toUpperCase() === libro.id.toUpperCase() || matchId) {
@@ -1056,6 +1064,7 @@
           info.style.display = 'block';
           info.textContent = '✓ Libro inventariado (' + libro.id + ' · Posición: ' + (libro.posicion || '-') + ')';
         } else {
+          actualizarPortadaModalPrestamo(null);
           document.getElementById('presIdLibro').value = '';
           document.getElementById('presPosicionLibro').value = '';
           info.style.display = 'none';
@@ -1063,6 +1072,24 @@
         comprobarDevolucionLector();
 
       }
+      function actualizarPortadaModalPrestamo(libro) {
+        const colCampos = document.getElementById('colCamposLector');
+        const colPortada = document.getElementById('colPortadaPrestamo');
+        const imgPortada = document.getElementById('imgPortadaPrestamo');
+        if (!colCampos || !colPortada || !imgPortada) return;
+
+        if (libro && libro.portada) {
+          colCampos.className = 'col-8';
+          imgPortada.src = libro.portada;
+          imgPortada.onclick = () => verPortadaAmpliada(libro.titulo, libro.portada);
+          colPortada.style.display = 'block';
+        } else {
+          colCampos.className = 'col-12';
+          imgPortada.src = '';
+          colPortada.style.display = 'none';
+        }
+      }
+
 
       function iniciarEscanerQR(modo) {
         if (typeof Html5Qrcode === 'undefined') {
