@@ -882,8 +882,8 @@
           if (sec && l.seccion !== sec) return false;
           if (est && l.estado !== est) return false;
           if (q) {
-            const texto = normalizarTexto(l.id + ' ' + l.titulo + ' ' + l.autor + ' ' + l.editorial + ' ' + l.seccion);
-            const isbnLimpio = normalizarTexto(l.isbn).replace(/[^0-9a-z]/g, '');
+            const texto = normalizarTexto(String(l.id || '') + ' ' + l.titulo + ' ' + l.autor + ' ' + l.editorial + ' ' + l.seccion);
+            const isbnLimpio = normalizarTexto(String(l.isbn || '')).replace(/[^0-9a-z]/g, '');
             const coincideTexto = texto.includes(q);
             const coincideIsbn = qSinGuiones.length >= 3 && isbnLimpio.includes(qSinGuiones);
             if (!coincideTexto && !coincideIsbn) return false;
@@ -891,7 +891,7 @@
           return true;
         });
 
-        limiteRender = tamPagina;
+        limiteRender = (typeof tamPagina !== 'undefined' ? tamPagina : 24);
         renderizarGridLibros();
       }
 
