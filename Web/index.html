@@ -763,10 +763,10 @@
           .then(d => { if (d && d.ip) CLIENT_INFO.ip = d.ip; })
           .catch(() => {});
 
-        // 1. Pintar al instante desde la caché del móvil (0 segundos de espera)
+        // 1. Pintar al instante los primeros 24 libros desde la caché ligera del móvil
         let hayCacheLocal = false;
         try {
-          const cacheStr = localStorage.getItem('biblio_catalogo_cache');
+          const cacheStr = localStorage.getItem('biblio_catalogo_cache_rapida');
           if (cacheStr) {
             catalogoData = JSON.parse(cacheStr);
             poblarSelectoresCatalogo();
@@ -783,24 +783,29 @@
           abrirModalPrestamo('', '');
         }
 
-        // 2. Actualizar en segundo plano desde Google Sheets sin bloquear la vista
+        // 2. Traer el catálogo completo en segundo plano y guardar solo los 24 primeros en caché ligera
         callApi('obtenerCatalogoPublico')
           .then(data => {
-            const nuevoJson = JSON.stringify(data);
-            const anteriorJson = localStorage.getItem('biblio_catalogo_cache');
-            if (nuevoJson !== anteriorJson) {
-              catalogoData = data;
-              try { localStorage.setItem('biblio_catalogo_cache', nuevoJson); } catch (e) {}
-              poblarSelectoresCatalogo();
-              filtrarCatalogo();
-            }
+            catalogoData = data;
+            try {
+              localStorage.removeItem('biblio_catalogo_cache');
+              const cacheLigera = {
+                libros: (data.libros || []).slice(0, Math.min(tamPagina, 96)),
+                secciones: data.secciones || [],
+                editoriales: data.editoriales || []
+              };
+
+              localStorage.setItem('biblio_catalogo_cache_rapida', JSON.stringify(cacheLigera));
+            } catch (e) {}
+            poblarSelectoresCatalogo();
+            filtrarCatalogo();
           })
           .catch(err => {
             if (!hayCacheLocal) {
               document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
             }
-        });
-      });
+          });
+
 
       function renderizarVistaRenovacion(ESTADO) {
         const cont = document.getElementById('contenedorRenovacion');
