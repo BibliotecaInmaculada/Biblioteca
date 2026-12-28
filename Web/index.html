@@ -957,10 +957,22 @@
 
       function verPortadaAmpliada(titulo, url) {
         if (!url) return;
-        document.getElementById('tituloModalPortada').textContent = titulo;
-        document.getElementById('imgModalPortada').src = url;
-        new bootstrap.Modal(document.getElementById('ModalPortada')).show();
+        Swal.fire({
+          title: titulo,
+          imageUrl: url,
+          imageAlt: titulo,
+          showConfirmButton: false,
+          showCloseButton: true,
+          background: '#212529',
+          color: '#fff',
+          width: 'auto',
+          didOpen: () => {
+            const img = Swal.getImage();
+            if (img) img.style.maxHeight = '75vh';
+          }
+        });
       }
+
 
       function verDetalleLibro(idLibro) {
         const l = catalogoData.libros.find(item => item.id === idLibro);
