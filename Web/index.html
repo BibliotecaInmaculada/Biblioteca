@@ -732,7 +732,7 @@
         const params = new URLSearchParams(window.location.search);
         const tokenServidor = '<?= typeof tokenInyectado !== "undefined" ? tokenInyectado : "" ?>';
         const idToken = params.get('id') || (tokenServidor.startsWith('<?=') ? '' : tokenServidor);
-        const selTam = document.getElementById('selectTamPagina'); 
+        const selTam = document.getElementById('selectTamPagina');
         if (selTam) selTam.value = String(tamPagina);
 
         if (idToken) {
@@ -750,7 +750,6 @@
           return;
         }
 
-
         if (localStorage.getItem('biblio_admin_lock') === '1') {
           const link = document.getElementById('linkLoginResp');
           if (link) link.style.display = 'none';
@@ -763,7 +762,7 @@
           .then(d => { if (d && d.ip) CLIENT_INFO.ip = d.ip; })
           .catch(() => {});
 
-        // 1. Pintar al instante los primeros 24 libros desde la caché ligera del móvil
+        // 1. Pintar al instante los primeros libros desde la caché ligera del móvil
         let hayCacheLocal = false;
         try {
           const cacheStr = localStorage.getItem('biblio_catalogo_cache_rapida');
@@ -783,7 +782,7 @@
           abrirModalPrestamo('', '');
         }
 
-        // 2. Traer el catálogo completo en segundo plano y guardar solo los 24 primeros en caché ligera
+        // 2. Traer el catálogo completo en segundo plano y guardar la vista inicial en caché ligera
         callApi('obtenerCatalogoPublico')
           .then(data => {
             catalogoData = data;
@@ -794,7 +793,6 @@
                 secciones: data.secciones || [],
                 editoriales: data.editoriales || []
               };
-
               localStorage.setItem('biblio_catalogo_cache_rapida', JSON.stringify(cacheLigera));
             } catch (e) {}
             poblarSelectoresCatalogo();
@@ -805,6 +803,7 @@
               document.getElementById('contadorLibros').textContent = 'Error al cargar catálogo: ' + err.message;
             }
           });
+      });
 
 
       function renderizarVistaRenovacion(ESTADO) {
