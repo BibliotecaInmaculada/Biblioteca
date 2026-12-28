@@ -161,15 +161,15 @@
       <div class="card border-0 shadow-sm p-3 mb-4" style="border-radius: 12px;">
         <div class="row g-2 align-items-center">
           <div class="col-md-6">
-            <input type="text" class="form-control" id="buscadorCatalogo" placeholder="🔍 Buscar por título, autor o editorial..." oninput="">
+            <input type="text" class="form-control" id="buscadorCatalogo" placeholder="🔍 Buscar por título, autor o editorial..." oninput="filtrarCatalogo()">
           </div>
           <div class="col-md-4">
-            <select class="form-select" id="filtroSeccion" onchange="">
+            <select class="form-select" id="filtroSeccion" onchange="filtrarCatalogo()">
               <option value="">Todas las secciones</option>
             </select>
           </div>
           <div class="col-md-2">
-            <select class="form-select" id="filtroEstado" onchange="">
+            <select class="form-select" id="filtroEstado" onchange="filtrarCatalogo()">
               <option value="">Todos los estados</option>
               <option value="Disponible">🟢 Disponibles</option>
               <option value="Prestado">🔴 Prestados</option>
@@ -177,6 +177,7 @@
             </select>
           </div>
         </div>
+
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 small text-muted">
           <span id="contadorLibros">Cargando catálogo...</span>
           <div class="d-flex align-items-center gap-3">
@@ -893,6 +894,12 @@
 
         limiteRender = (typeof tamPagina !== 'undefined' ? tamPagina : 24);
         renderizarGridLibros();
+      }
+      function limpiarFiltrosCatalogo() {
+        document.getElementById('buscadorCatalogo').value = '';
+        document.getElementById('filtroSeccion').value = '';
+        document.getElementById('filtroEstado').value = '';
+        filtrarCatalogo();
       }
 
 
