@@ -161,15 +161,15 @@
       <div class="card border-0 shadow-sm p-3 mb-4" style="border-radius: 12px;">
         <div class="row g-2 align-items-center">
           <div class="col-md-6">
-            <input type="text" class="form-control" id="buscadorCatalogo" placeholder="🔍 Buscar por título, autor o editorial..." oninput="filtrarCatalogo()">
+            <input type="text" class="form-control" id="buscadorCatalogo" placeholder="🔍 Buscar por título, autor o editorial..." oninput="">
           </div>
           <div class="col-md-4">
-            <select class="form-select" id="filtroSeccion" onchange="filtrarCatalogo()">
+            <select class="form-select" id="filtroSeccion" onchange="">
               <option value="">Todas las secciones</option>
             </select>
           </div>
           <div class="col-md-2">
-            <select class="form-select" id="filtroEstado" onchange="filtrarCatalogo()">
+            <select class="form-select" id="filtroEstado" onchange="">
               <option value="">Todos los estados</option>
               <option value="Disponible">🟢 Disponibles</option>
               <option value="Prestado">🔴 Prestados</option>
@@ -868,6 +868,7 @@
 
       function filtrarCatalogo() {
         const q = normalizarTexto(document.getElementById('buscadorCatalogo').value);
+        const qSinGuiones = q.replace(/[^0-9a-z]/g, '');
         const sec = document.getElementById('filtroSeccion').value;
         const est = document.getElementById('filtroEstado').value;
 
@@ -875,8 +876,11 @@
           if (sec && l.seccion !== sec) return false;
           if (est && l.estado !== est) return false;
           if (q) {
-            const texto = normalizarTexto(l.titulo + ' ' + l.autor + ' ' + l.editorial + ' ' + l.seccion);
-            if (!texto.includes(q)) return false;
+            const texto = normalizarTexto(l.id + ' ' + l.titulo + ' ' + l.autor + ' ' + l.editorial + ' ' + l.seccion);
+            const isbnLimpio = normalizarTexto(l.isbn).replace(/[^0-9a-z]/g, '');
+            const coincideTexto = texto.includes(q);
+            const coincideIsbn = qSinGuiones.length >= 3 && isbnLimpio.includes(qSinGuiones);
+            if (!coincideTexto && !coincideIsbn) return false;
           }
           return true;
         });
@@ -885,12 +889,6 @@
         renderizarGridLibros();
       }
 
-      function limpiarFiltrosCatalogo() {
-        document.getElementById('buscadorCatalogo').value = '';
-        document.getElementById('filtroSeccion').value = '';
-        document.getElementById('filtroEstado').value = '';
-        filtrarCatalogo();
-      }
 
       function mostrarMasLibros() {
         limiteRender += tamPagina;
@@ -967,11 +965,12 @@
           ? '<img src="' + l.portada + '" alt="Portada" class="img-fluid rounded shadow-sm border" style="max-height: 320px; cursor: pointer;" title="Clic para ampliar" onclick="verPortadaAmpliada(\'' + escaparComillas(l.titulo) + '\', \'' + escaparComillas(l.portada) + '\')">'
           : '<div class="border rounded bg-light d-flex flex-column align-items-center justify-content-center text-muted" style="height: 260px;"><span class="fs-1">📕</span><span class="small mt-1">Sin portada</span></div>';
 
-        let html = '<div class="row g-3 align-items-center">' +
+                let html = '<div class="row g-3 align-items-center">' +
                    '  <div class="col-md-7">' +
                    '    <h4 class="fw-bold mb-3">' + l.titulo + '</h4>' +
                    '    <div class="mb-2"><div class="small text-muted fw-bold">AUTOR</div><div>' + (l.autor || '-') + '</div></div>' +
                    '    <div class="mb-2"><div class="small text-muted fw-bold">EDITORIAL</div><div>' + (l.editorial || '-') + '</div></div>' +
+                   '    <div class="mb-2"><div class="small text-muted fw-bold">ISBN</div><div>' + (l.isbn || '-') + '</div></div>' +
                    '    <div class="mb-2"><div class="small text-muted fw-bold">COLECCIÓN / VOLUMEN</div><div>' + (l.coleccion || '-') + (l.volumen ? ' (Vol. ' + l.volumen + ')' : '') + '</div></div>' +
                    '    <div class="mb-2"><div class="small text-muted fw-bold">SECCIÓN</div><div>' + (l.seccion || '-') + '</div></div>' +
                    '    <div class="row mb-2">' +
@@ -986,6 +985,7 @@
                    (l.portada ? '<div class="small text-muted mt-1">Clic en la imagen para ampliar</div>' : '') +
                    '  </div>' +
                    '</div>';
+
 
         document.getElementById('bodyDetalleLibro').innerHTML = html;
 
@@ -1227,10 +1227,32 @@
             sesionResp = JSON.parse(guardada);
             if (!comprobarCaducidadSesion()) {
               actualizarUIResponsable();
+              return;
             }
           } catch (e) {}
         }
+
+        // Si Chrome recargó la pestaña mientras mirabas el correo, reabrimos el 2FA pendiente
+        const pend2FAStr = localStorage.getItem('biblio_pendiente_2fa');
+        if (pend2FAStr) {
+          try {
+            const pend = JSON.parse(pend2FAStr);
+            if (pend && pend.email && (Date.now() - pend.ts) < 10 * 60 * 1000) {
+              const esperarSwal = setInterval(() => {
+                if (typeof Swal !== 'undefined') {
+                  clearInterval(esperarSwal);
+                  pedirCodigo2FABiblio(pend.email, pend.infoDispositivo || {});
+                }
+              }, 150);
+            } else {
+              localStorage.removeItem('biblio_pendiente_2fa');
+            }
+          } catch (e) {
+            localStorage.removeItem('biblio_pendiente_2fa');
+          }
+        }
       }
+
 
       function actualizarUIResponsable() {
         const activo = !!sesionResp;
@@ -1390,11 +1412,19 @@
         });
       }
 
-      function pedirCodigo2FABiblio(email, infoDispositivo) {
+            function pedirCodigo2FABiblio(email, infoDispositivo) {
+        try {
+          localStorage.setItem('biblio_pendiente_2fa', JSON.stringify({
+            email: email,
+            infoDispositivo: infoDispositivo,
+            ts: Date.now()
+          }));
+        } catch (e) {}
+
         Swal.fire({
           icon: 'info',
           title: 'Verificación en 2 pasos (2FA)',
-          text: 'Hemos enviado un código de 6 caracteres a tu correo autorizado. Introdúcelo para continuar:',
+          text: 'Hemos enviado un código de 6 caracteres a ' + email + '. Introdúcelo para continuar:',
           input: 'text',
           inputAttributes: { maxlength: 6, style: 'text-align:center; font-size:1.4rem; letter-spacing:4px; text-transform:uppercase;' },
           allowOutsideClick: false,
@@ -1409,10 +1439,15 @@
             return code.trim().toUpperCase();
           }
         }).then(res => {
+          if (res.isDismissed) {
+            localStorage.removeItem('biblio_pendiente_2fa');
+            return;
+          }
           if (res.isConfirmed && res.value) {
             Swal.fire({ title: 'Comprobando código...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             callApi('paso2Verificar2FA', email, res.value, infoDispositivo)
               .then(r2 => {
+                localStorage.removeItem('biblio_pendiente_2fa');
                 if (r2.requiereCambioPass) {
                   forzarCambioClaveBiblio(email, infoDispositivo);
                 } else {
@@ -1427,6 +1462,7 @@
           }
         });
       }
+
 
       function solicitarClaveTemporalBiblio(email, infoDispositivo) {
         Swal.fire({ title: 'Enviando clave temporal...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
