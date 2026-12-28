@@ -1310,8 +1310,8 @@
         actualizarBarraPendiente2FA();
       }
 
-      function restaurarSesionLocal() {
-        const guardada = sessionStorage.getItem('biblio_resp_sesion');
+            function restaurarSesionLocal() {
+        const guardada = localStorage.getItem('biblio_resp_sesion');
         if (guardada) {
           try {
             sesionResp = JSON.parse(guardada);
@@ -1342,8 +1342,6 @@
         }
       });
 
-
-
       function actualizarUIResponsable() {
         const activo = !!sesionResp;
         reiniciarTemporizadorInactividad();
@@ -1359,23 +1357,23 @@
 
       function cerrarSesionResponsable() {
         sesionResp = null;
-        sessionStorage.removeItem('biblio_resp_sesion');
-        sessionStorage.removeItem('biblio_ultima_actividad');
+        localStorage.removeItem('biblio_resp_sesion');
+        localStorage.removeItem('biblio_ultima_actividad');
         clearTimeout(timerInactividad);
         actualizarUIResponsable();
         Swal.fire({ icon: 'info', title: 'Sesión cerrada', timer: 1800, showConfirmButton: false });
       }
 
       let timerInactividad = null;
-      const MINUTOS_INACTIVIDAD = 15;
+      const MINUTOS_INACTIVIDAD = 10;
 
       function comprobarCaducidadSesion() {
         if (!sesionResp) return false;
-        const ultimaAct = Number(sessionStorage.getItem('biblio_ultima_actividad') || '0');
+        const ultimaAct = Number(localStorage.getItem('biblio_ultima_actividad') || '0');
         if (ultimaAct > 0 && (Date.now() - ultimaAct) > MINUTOS_INACTIVIDAD * 60 * 1000) {
           sesionResp = null;
-          sessionStorage.removeItem('biblio_resp_sesion');
-          sessionStorage.removeItem('biblio_ultima_actividad');
+          localStorage.removeItem('biblio_resp_sesion');
+          localStorage.removeItem('biblio_ultima_actividad');
           const modalEl = document.getElementById('ModalPanelResponsable');
           const inst = typeof bootstrap !== 'undefined' ? bootstrap.Modal.getInstance(modalEl) : null;
           if (inst) inst.hide();
@@ -1392,7 +1390,7 @@
         if (comprobarCaducidadSesion()) return;
         clearTimeout(timerInactividad);
         if (sesionResp) {
-          sessionStorage.setItem('biblio_ultima_actividad', String(Date.now()));
+          localStorage.setItem('biblio_ultima_actividad', String(Date.now()));
           timerInactividad = setTimeout(comprobarCaducidadSesion, MINUTOS_INACTIVIDAD * 60 * 1000);
         }
       }
@@ -1407,6 +1405,7 @@
       });
 
       function toggleVerPass(inputId, btn) {
+
         const inp = document.getElementById(inputId);
         if (!inp) return;
         if (inp.type === 'password') {
@@ -1545,7 +1544,7 @@
                 } else {
                   Swal.close();
                   sesionResp = r2.responsable;
-                  sessionStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
+                  localStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
                   actualizarUIResponsable();
                   abrirPanelResponsable();
                 }
@@ -1605,7 +1604,7 @@
               .then(resp => {
                 Swal.close();
                 sesionResp = resp;
-                sessionStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
+                localStorage.setItem('biblio_resp_sesion', JSON.stringify(sesionResp));
                 actualizarUIResponsable();
                 abrirPanelResponsable();
                 Swal.fire('¡Bienvenido!', 'Tu nueva contraseña ya está activa.', 'success');
