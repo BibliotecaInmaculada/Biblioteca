@@ -139,12 +139,23 @@
           <button type="button" class="btn btn-light fw-bold shadow-sm" id="btnAbrirPanelResp" style="display:none;" onclick="abrirPanelResponsable()">
             🛠️ Gestión Biblioteca
           </button>
-          <button type="button" class="btn btn-outline-light btn-sm" id="btnCerrarSesionResp" style="display:none;" onclick="cerrarSesionResponsable()">
+                   <button type="button" class="btn btn-outline-light btn-sm" id="btnCerrarSesionResp" style="display:none;" onclick="cerrarSesionResponsable()">
             Cerrar sesión
           </button>
         </div>
       </div>
     </div>
+
+    <div id="barraPendiente2FA" class="bg-warning text-dark py-2 px-3 shadow-sm" style="display:none;">
+      <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small fw-bold">🔐 Tienes una verificación en 2 pasos pendiente (<span id="emailPendiente2FA"></span>)</span>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-dark btn-sm fw-bold" onclick="reanudar2FADesdeBarra()">🔑 Introducir código</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" onclick="cancelar2FAPendiente()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
 
 
     <!-- VISTA DE RENOVACIÓN DE PRÉSTAMO (CUANDO VIENE ?id=TOKEN) -->
@@ -1266,6 +1277,39 @@
       // ======================================================================
       // ACCESO SEGURO DE RESPONSABLES + INACTIVIDAD + DELEGACIONES
       // ======================================================================
+      function actualizarBarraPendiente2FA() {
+        const barra = document.getElementById('barraPendiente2FA');
+        const spanEmail = document.getElementById('emailPendiente2FA');
+        if (!barra) return null;
+
+        const pendStr = localStorage.getItem('biblio_pendiente_2fa');
+        if (pendStr) {
+          try {
+            const pend = JSON.parse(pendStr);
+            if (pend && pend.email && (Date.now() - pend.ts) < 10 * 60 * 1000) {
+              if (spanEmail) spanEmail.textContent = pend.email;
+              barra.style.display = 'block';
+              return pend;
+            }
+          } catch (e) {}
+          localStorage.removeItem('biblio_pendiente_2fa');
+        }
+        barra.style.display = 'none';
+        return null;
+      }
+
+      function reanudar2FADesdeBarra() {
+        const pend = actualizarBarraPendiente2FA();
+        if (pend) {
+          pedirCodigo2FABiblio(pend.email, pend.infoDispositivo || {});
+        }
+      }
+
+      function cancelar2FAPendiente() {
+        localStorage.removeItem('biblio_pendiente_2fa');
+        actualizarBarraPendiente2FA();
+      }
+
       function restaurarSesionLocal() {
         const guardada = sessionStorage.getItem('biblio_resp_sesion');
         if (guardada) {
@@ -1278,26 +1322,26 @@
           } catch (e) {}
         }
 
-        // Si Chrome recargó la pestaña mientras mirabas el correo, reabrimos el 2FA pendiente
-        const pend2FAStr = localStorage.getItem('biblio_pendiente_2fa');
-        if (pend2FAStr) {
-          try {
-            const pend = JSON.parse(pend2FAStr);
-            if (pend && pend.email && (Date.now() - pend.ts) < 10 * 60 * 1000) {
-              const esperarSwal = setInterval(() => {
-                if (typeof Swal !== 'undefined') {
-                  clearInterval(esperarSwal);
-                  pedirCodigo2FABiblio(pend.email, pend.infoDispositivo || {});
-                }
-              }, 150);
-            } else {
-              localStorage.removeItem('biblio_pendiente_2fa');
+        const pend = actualizarBarraPendiente2FA();
+        if (pend) {
+          const esperarSwal = setInterval(() => {
+            if (typeof Swal !== 'undefined') {
+              clearInterval(esperarSwal);
+              pedirCodigo2FABiblio(pend.email, pend.infoDispositivo || {});
             }
-          } catch (e) {
-            localStorage.removeItem('biblio_pendiente_2fa');
-          }
+          }, 150);
         }
       }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !sesionResp) {
+          const pend = actualizarBarraPendiente2FA();
+          if (pend && typeof Swal !== 'undefined' && !Swal.isVisible()) {
+            pedirCodigo2FABiblio(pend.email, pend.infoDispositivo || {});
+          }
+        }
+      });
+
 
 
       function actualizarUIResponsable() {
@@ -1466,6 +1510,7 @@
             ts: Date.now()
           }));
         } catch (e) {}
+        actualizarBarraPendiente2FA();
 
         Swal.fire({
           icon: 'info',
@@ -1474,6 +1519,7 @@
           input: 'text',
           inputAttributes: { maxlength: 6, style: 'text-align:center; font-size:1.4rem; letter-spacing:4px; text-transform:uppercase;' },
           allowOutsideClick: false,
+          allowEscapeKey: false,
           showCancelButton: true,
           confirmButtonText: 'Verificar código',
           cancelButtonText: 'Cancelar',
@@ -1485,15 +1531,15 @@
             return code.trim().toUpperCase();
           }
         }).then(res => {
-          if (res.isDismissed) {
-            localStorage.removeItem('biblio_pendiente_2fa');
+          if (res.dismiss === Swal.DismissReason.cancel) {
+            cancelar2FAPendiente();
             return;
           }
           if (res.isConfirmed && res.value) {
             Swal.fire({ title: 'Comprobando código...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             callApi('paso2Verificar2FA', email, res.value, infoDispositivo)
               .then(r2 => {
-                localStorage.removeItem('biblio_pendiente_2fa');
+                cancelar2FAPendiente();
                 if (r2.requiereCambioPass) {
                   forzarCambioClaveBiblio(email, infoDispositivo);
                 } else {
@@ -1504,10 +1550,15 @@
                   abrirPanelResponsable();
                 }
               })
-              .catch(err => Swal.fire('Error 2FA', err.message, 'error'));
+              .catch(err => {
+                Swal.fire('Error 2FA', err.message, 'error').then(() => {
+                  reanudar2FADesdeBarra();
+                });
+              });
           }
         });
       }
+
 
 
       function solicitarClaveTemporalBiblio(email, infoDispositivo) {
