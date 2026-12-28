@@ -2183,111 +2183,139 @@
         }
       }
 
-      function abrirEditarPrestamo(fila) {
-        const p = datosPanelResp.prestamos.find(item => item.fila === fila);
-        if (!p) return;
+   function abrirEditarPrestamo(fila) {
+  const p = datosPanelResp.prestamos.find(item => item.fila === fila);
+  if (!p) return;
 
-        const libCat = catalogoData.libros.find(l => (p.idLibro && l.id === p.idLibro) || l.titulo.toLowerCase() === p.libro.toLowerCase());
-        const idInicial = (libCat && libCat.id) || p.idLibro || '';
-        const opcionesSec = catalogoData.secciones.map(s =>
-          '<option value="' + s.nombre + '"' + (libCat && libCat.seccion === s.nombre ? ' selected' : '') + '>' + s.nombre + '</option>'
-        ).join('');
+  const libCat = catalogoData.libros.find(l => (p.idLibro && l.id === p.idLibro) || l.titulo.toLowerCase() === p.libro.toLowerCase());
+  const idInicial = (libCat && libCat.id) || p.idLibro || '';
+  const opcionesSec = catalogoData.secciones.map(s =>
+    '<option value="' + s.nombre + '"' + (libCat && libCat.seccion === s.nombre ? ' selected' : '') + '>' + s.nombre + '</option>'
+  ).join('');
 
-        const edActual = (libCat && libCat.editorial ? libCat.editorial : '').toUpperCase();
-        const edsUnicas = [...new Set(catalogoData.editoriales.map(e => e.toUpperCase()))].sort();
-        const opcionesEdit = '<option value="">-- Editorial --</option>' + edsUnicas.map(ed =>
-          '<option value="' + ed + '"' + (ed === edActual ? ' selected' : '') + '>' + ed + '</option>'
-        ).join('');
+  const edActual = (libCat && libCat.editorial ? libCat.editorial : '').toUpperCase();
+  const edsUnicas = [...new Set(catalogoData.editoriales.map(e => e.toUpperCase()))].sort();
+  const opcionesEdit = '<option value="">-- Editorial --</option>' + edsUnicas.map(ed =>
+    '<option value="' + ed + '"' + (ed === edActual ? ' selected' : '') + '>' + ed + '</option>'
+  ).join('');
 
-        const opcionesIds = catalogoData.libros
-          .filter(l => l.id)
-          .map(l => '<option value="' + l.id + ' · ' + escaparComillas(l.titulo) + '">')
-          .join('');
+  const opcionesIds = catalogoData.libros
+    .filter(l => l.id)
+    .map(l => '<option value="' + l.id + ' · ' + escaparComillas(l.titulo) + '">')
+    .join('');
 
-        Swal.fire({
-          title: 'Editar Préstamo Nº ' + p.numPrestamo,
-          width: '680px',
-          html:
-            '<div class="text-start">' +
-            '  <div class="row g-2 mb-2">' +
-            '    <div class="col-md-6"><label class="form-label small fw-bold">Lector</label><input type="text" id="edPresLector" class="form-control form-control-sm" value="' + escaparComillas(p.lector) + '"></div>' +
-            '    <div class="col-md-6"><label class="form-label small fw-bold">Teléfono (9 dígitos)</label><input type="tel" id="edPresTel" class="form-control form-control-sm" maxlength="9" value="' + (p.telefono || '') + '"></div>' +
-            '  </div>' +
-            '  <div class="mb-2"><label class="form-label small fw-bold">Observaciones</label><input type="text" id="edPresObs" class="form-control form-control-sm" value="' + escaparComillas(p.observaciones) + '"></div>' +
-            '  <hr class="my-2">' +
-            '  <div class="small fw-bold text-primary mb-1">📅 Fechas de envío de avisos WhatsApp:</div>' +
-            '  <div class="row g-2 mb-2">' +
-            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Confirmación</label><input type="text" id="edFecConf" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioBienvenida || '') + '"></div>' +
-            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">1º Recuerdo</label><input type="text" id="edFecRec1" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo1 || '') + '"></div>' +
-            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">2º Recuerdo</label><input type="text" id="edFecRec2" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo2 || '') + '"></div>' +
-            '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Reclamación</label><input type="text" id="edFecRecl" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioReclamacion || '') + '"></div>' +
-            '  </div>' +
-            '  <hr class="my-2">' +
-            '  <div class="small fw-bold text-success mb-1">📚 Ficha del Libro en Catálogo <span id="edPresBadgeLibro">' + (idInicial ? '(' + idInicial + ')' : '(Sin ID asignado)') + '</span>:</div>' +
-            '  <div class="row g-2">' +
-            '    <div class="col-md-3">' +
-            '      <label class="form-label small mb-0 fw-bold">ID Libro</label>' +
-            '      <input type="text" id="edPresIdLibro" list="listaIdsEditarPrestamo" class="form-control form-control-sm text-uppercase fw-bold" placeholder="Ej: FL1114" value="' + escaparComillas(idInicial) + '" oninput="autocompletarLibroEnEditarPrestamo(this.value)">' +
-            '      <datalist id="listaIdsEditarPrestamo">' + opcionesIds + '</datalist>' +
-            '    </div>' +
-            '    <div class="col-md-6"><label class="form-label small mb-0">Título del Libro</label><input type="text" id="edPresLibro" class="form-control form-control-sm" value="' + escaparComillas(p.libro) + '"></div>' +
-            '    <div class="col-md-3"><label class="form-label small mb-0">Posición (Estante)</label><input type="text" id="edPresPos" class="form-control form-control-sm" placeholder="Ej: M1" value="' + escaparComillas((libCat && libCat.posicion) || p.posicion || '') + '"></div>' +
-            '    <div class="col-md-4"><label class="form-label small mb-0">Autor</label><input type="text" id="edPresAutor" class="form-control form-control-sm" value="' + escaparComillas(libCat ? libCat.autor : '') + '"></div>' +
-            '    <div class="col-md-4"><label class="form-label small mb-0">Editorial</label><select id="edPresEdit" class="form-select form-select-sm">' + opcionesEdit + '</select></div>' +
-            '    <div class="col-md-4"><label class="form-label small mb-0">Sección</label><select id="edPresSec" class="form-select form-select-sm">' + opcionesSec + '</select></div>' +
-            '  </div>' +
-            '</div>',
-          showCancelButton: true,
-          confirmButtonText: '💾 Guardar todo',
-          cancelButtonText: 'Cancelar',
-          preConfirm: () => {
-            const rawId = document.getElementById('edPresIdLibro').value.trim().replace(/^ID\s*[:\-]?\s*/i, '');
-            const match = rawId.match(/^([A-Z]{2}\d{4})/i);
-            const idFinal = (match ? match[1] : rawId).toUpperCase();
+  Swal.fire({
+    title: 'Editar Préstamo Nº ' + p.numPrestamo,
+    width: '680px',
+    html:
+      '<div class="text-start">' +
+      '  <div class="row g-2 mb-2">' +
+      '    <div class="col-md-6"><label class="form-label small fw-bold">Lector</label><input type="text" id="edPresLector" class="form-control form-control-sm" value="' + escaparComillas(p.lector) + '"></div>' +
+      '    <div class="col-md-6"><label class="form-label small fw-bold">Teléfono (9 dígitos)</label><input type="tel" id="edPresTel" class="form-control form-control-sm" maxlength="9" value="' + (p.telefono || '') + '"></div>' +
+      '  </div>' +
+      '  <div class="mb-2"><label class="form-label small fw-bold">Observaciones</label><input type="text" id="edPresObs" class="form-control form-control-sm" value="' + escaparComillas(p.observaciones) + '"></div>' +
+      '  <hr class="my-2">' +
+      '  <div class="small fw-bold text-primary mb-1">📅 Fechas de envío de avisos WhatsApp:</div>' +
+      '  <div class="row g-2 mb-2">' +
+      '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Confirmación</label><input type="text" id="edFecConf" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioBienvenida || '') + '"></div>' +
+      '    <div class="col-6 col-md-3"><label class="form-label small mb-0">1º Recuerdo</label><input type="text" id="edFecRec1" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo1 || '') + '"></div>' +
+      '    <div class="col-6 col-md-3"><label class="form-label small mb-0">2º Recuerdo</label><input type="text" id="edFecRec2" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioRecuerdo2 || '') + '"></div>' +
+      '    <div class="col-6 col-md-3"><label class="form-label small mb-0">Reclamación</label><input type="text" id="edFecRecl" class="form-control form-control-sm" placeholder="dd/mm/aaaa" value="' + (p.envioReclamacion || '') + '"></div>' +
+      '  </div>' +
+      '  <hr class="my-2">' +
+      '  <div class="d-flex justify-content-between align-items-center mb-1">' +
+      '    <div class="small fw-bold text-success">📚 Ficha del Libro en Catálogo <span id="edPresBadgeLibro">' + (idInicial ? '(' + idInicial + ')' : '(Sin ID asignado)') + '</span>:</div>' +
+      '    <button type="button" id="btnDesbloquearLibro" class="btn btn-outline-success btn-sm py-0 px-2" style="font-size: 0.78rem;">✏️ Editar ficha</button>' +
+      '  </div>' +
+      '  <div class="row g-2">' +
+      '    <div class="col-md-3">' +
+      '      <label class="form-label small mb-0 fw-bold">ID Libro</label>' +
+      '      <input type="text" id="edPresIdLibro" list="listaIdsEditarPrestamo" class="form-control form-control-sm text-uppercase fw-bold" placeholder="Ej: FL1114" value="' + escaparComillas(idInicial) + '" oninput="autocompletarLibroEnEditarPrestamo(this.value)" disabled>' +
+      '      <datalist id="listaIdsEditarPrestamo">' + opcionesIds + '</datalist>' +
+      '    </div>' +
+      '    <div class="col-md-6"><label class="form-label small mb-0">Título del Libro</label><input type="text" id="edPresLibro" class="form-control form-control-sm" value="' + escaparComillas(p.libro) + '" disabled></div>' +
+      '    <div class="col-md-3"><label class="form-label small mb-0">Posición (Estante)</label><input type="text" id="edPresPos" class="form-control form-control-sm" placeholder="Ej: M1" value="' + escaparComillas((libCat && libCat.posicion) || p.posicion || '') + '" disabled></div>' +
+      '    <div class="col-md-4"><label class="form-label small mb-0">Autor</label><input type="text" id="edPresAutor" class="form-control form-control-sm" value="' + escaparComillas(libCat ? libCat.autor : '') + '" disabled></div>' +
+      '    <div class="col-md-4"><label class="form-label small mb-0">Editorial</label><select id="edPresEdit" class="form-select form-select-sm" disabled>' + opcionesEdit + '</select></div>' +
+      '    <div class="col-md-4"><label class="form-label small mb-0">Sección</label><select id="edPresSec" class="form-select form-select-sm" disabled>' + opcionesSec + '</select></div>' +
+      '  </div>' +
+      '</div>',
+    didOpen: () => {
+      const btnDesbloquear = document.getElementById('btnDesbloquearLibro');
+      if (btnDesbloquear) {
+        let editandoLibro = false;
+        btnDesbloquear.addEventListener('click', () => {
+          editandoLibro = !editandoLibro;
+          const idsLibro = ['edPresIdLibro', 'edPresLibro', 'edPresPos', 'edPresAutor', 'edPresEdit', 'edPresSec'];
+          idsLibro.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.disabled = !editandoLibro;
+          });
 
-            if (idFinal) {
-              const existe = catalogoData.libros.some(l => l.id && l.id.toUpperCase() === idFinal);
-              if (!existe) {
-                Swal.showValidationMessage('El ID "' + idFinal + '" no existe en el catálogo. Elige un ID válido.');
-                return false;
-              }
-            }
-            return idFinal;
-          }
-        }).then(res => {
-          if (res.isConfirmed) {
-            const extra = {
-              lector: document.getElementById('edPresLector').value.trim(),
-              telefono: document.getElementById('edPresTel').value.trim(),
-              observaciones: document.getElementById('edPresObs').value.trim(),
-              envioBienvenida: document.getElementById('edFecConf').value.trim(),
-              envioRecuerdo1: document.getElementById('edFecRec1').value.trim(),
-              envioRecuerdo2: document.getElementById('edFecRec2').value.trim(),
-              envioReclamacion: document.getElementById('edFecRecl').value.trim(),
-              idLibro: res.value,
-              libro: document.getElementById('edPresLibro').value.trim(),
-              posicion: document.getElementById('edPresPos').value.trim(),
-              autor: document.getElementById('edPresAutor').value.trim(),
-              editorial: document.getElementById('edPresEdit').value.trim(),
-              seccion: document.getElementById('edPresSec').value,
-              sincronizarCatalogo: true
-            };
-            Swal.fire({ title: 'Guardando cambios...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, 'EDITAR', fila, extra)
-              .then(r => {
-                Swal.close();
-                datosPanelResp = r.panel;
-                catalogoData = r.catalogo;
-                try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
-                poblarSelectoresCatalogo();
-                renderizarListaPrestamosResp();
-                filtrarCatalogo();
-                Swal.fire('Actualizado', 'Préstamo y ficha del catálogo sincronizados.', 'success');
-              })
-              .catch(err => Swal.fire('Error', err.message, 'error'));
+          if (editandoLibro) {
+            btnDesbloquear.classList.remove('btn-outline-success');
+            btnDesbloquear.classList.add('btn-warning');
+            btnDesbloquear.innerHTML = '🔒 Bloquear ficha';
+            document.getElementById('edPresIdLibro').focus();
+          } else {
+            btnDesbloquear.classList.remove('btn-warning');
+            btnDesbloquear.classList.add('btn-outline-success');
+            btnDesbloquear.innerHTML = '✏️ Editar ficha';
           }
         });
       }
+    },
+    showCancelButton: true,
+    confirmButtonText: '💾 Guardar todo',
+    cancelButtonText: 'Cancelar',
+    preConfirm: () => {
+      const rawId = document.getElementById('edPresIdLibro').value.trim().replace(/^ID\s*[:\-]?\s*/i, '');
+      const match = rawId.match(/^([A-Z]{2}\d{4})/i);
+      const idFinal = (match ? match[1] : rawId).toUpperCase();
+
+      if (idFinal) {
+        const existe = catalogoData.libros.some(l => l.id && l.id.toUpperCase() === idFinal);
+        if (!existe) {
+          Swal.showValidationMessage('El ID "' + idFinal + '" no existe en el catálogo. Elige un ID válido.');
+          return false;
+        }
+      }
+      return idFinal;
+    }
+  }).then(res => {
+    if (res.isConfirmed) {
+      const extra = {
+        lector: document.getElementById('edPresLector').value.trim(),
+        telefono: document.getElementById('edPresTel').value.trim(),
+        observaciones: document.getElementById('edPresObs').value.trim(),
+        envioBienvenida: document.getElementById('edFecConf').value.trim(),
+        envioRecuerdo1: document.getElementById('edFecRec1').value.trim(),
+        envioRecuerdo2: document.getElementById('edFecRec2').value.trim(),
+        envioReclamacion: document.getElementById('edFecRecl').value.trim(),
+        idLibro: res.value,
+        libro: document.getElementById('edPresLibro').value.trim(),
+        posicion: document.getElementById('edPresPos').value.trim(),
+        autor: document.getElementById('edPresAutor').value.trim(),
+        editorial: document.getElementById('edPresEdit').value.trim(),
+        seccion: document.getElementById('edPresSec').value,
+        sincronizarCatalogo: true
+      };
+      Swal.fire({ title: 'Guardando cambios...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      callApi('gestionarAccionPrestamo', sesionResp.email, sesionResp.clave, 'EDITAR', fila, extra)
+        .then(r => {
+          Swal.close();
+          datosPanelResp = r.panel;
+          catalogoData = r.catalogo;
+          try { localStorage.setItem('biblio_catalogo_cache', JSON.stringify(catalogoData)); } catch (e) {}
+          poblarSelectoresCatalogo();
+          renderizarListaPrestamosResp();
+          filtrarCatalogo();
+          Swal.fire('Actualizado', 'Préstamo y ficha del catálogo sincronizados.', 'success');
+        })
+        .catch(err => Swal.fire('Error', err.message, 'error'));
+    }
+  });
+}
 
 
 
