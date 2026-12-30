@@ -390,7 +390,7 @@
               <!-- PESTAÑA 1: LISTA DE PRÉSTAMOS Y RESERVAS -->
               <div class="tab-pane fade show active" id="tabPrestamos">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                  <input type="text" class="form-control form-control-sm w-50" id="buscadorPrestamosResp" placeholder="Filtrar por lector o libro..." oninput="renderizarListaPrestamosResp()">
+                  <input type="text" class="form-control form-control-sm w-50" id="buscadorPrestamosResp" placeholder="Filtrar por lector o libro..." oninput="()">
                   <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="recargarDatosPanelResp()">🔄 Actualizar</button>
                 </div>
                 <div class="row g-3" id="listaPrestamosResp"></div>
@@ -1716,7 +1716,7 @@
           .then(data => {
             datosPanelResp = data;
             document.getElementById('badgeCountPrestamos').textContent = data.prestamos.length;
-            renderizarListaPrestamosResp();
+            ();
           })
           .catch(err => Swal.fire('Error', err.message, 'error'));
       }
@@ -1790,7 +1790,15 @@
             ? '<button class="btn btn-sm btn-success fw-bold" onclick="ejecutarAccionPrestamo(\'CONFIRMAR_ENTREGA_RESERVA\', ' + p.fila + ')">✅ Entregar</button>'
             : '<button class="btn btn-sm btn-success fw-bold" onclick="marcarDevueltoConWhatsApp(' + p.fila + ')">📥 Devolver</button>';
 
-          const btnWaClass = p.tipoAvisoSugerido === 'Reclamación' ? 'btn-outline-danger' : 'btn-outline-success';
+          const tieneSugerencia = Boolean(p.tipoAvisoSugerido);
+          const btnWaClass = !tieneSugerencia
+            ? 'btn-outline-secondary'
+            : (p.tipoAvisoSugerido === 'Reclamación' ? 'btn-outline-danger' : 'btn-outline-success');
+
+          const botonPrincipalWa = tieneSugerencia
+            ? '<button type="button" class="btn btn-sm ' + btnWaClass + ' fw-bold" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + p.tipoAvisoSugerido + '\')">💬 ' + p.tipoAvisoSugerido + '</button>' +
+              '<button type="button" class="btn btn-sm ' + btnWaClass + ' dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>'
+            : '<button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Sin avisos pendientes">💬 WhatsApp</button>';
 
           const extrasPlantillas = clavesExtras
             .map(k => '<li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + escaparComillas(k) + '\'); return false;">💬 ' + k + '</a></li>')
@@ -1809,8 +1817,7 @@
                   (p.observaciones ? '<div class="small text-muted fst-italic mb-2">"' + p.observaciones + '"</div>' : '') +
                   '      <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2 justify-content-between align-items-center">' +
                   '        <div class="btn-group">' +
-                  '          <button type="button" class="btn btn-sm ' + btnWaClass + ' fw-bold" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'' + p.tipoAvisoSugerido + '\')">💬 ' + p.tipoAvisoSugerido + '</button>' +
-                  '          <button type="button" class="btn btn-sm ' + btnWaClass + ' dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false"></button>' +
+                  '          ' + botonPrincipalWa +
                   '          <ul class="dropdown-menu">' +
                   '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'Bienvenida\'); return false;">1. Confirmación Préstamo</a></li>' +
                   '            <li><a class="dropdown-item" href="#" onclick="enviarWhatsAppPrestamo(' + p.fila + ', \'1º Recuerdo\'); return false;">2. 1º Recuerdo (15 días + Enlace Renov.)</a></li>' +
@@ -1834,6 +1841,7 @@
 
         cont.innerHTML = html;
       }
+
 
 
       function enviarWhatsAppPrestamo(fila, tipoElegido) {
