@@ -2227,7 +2227,9 @@
         const p = datosPanelResp.prestamos.find(item => item.fila === fila);
         if (!p) return;
 
-        const libCat = catalogoData.libros.find(l => (p.idLibro && l.id === p.idLibro) || l.titulo.toLowerCase() === p.libro.toLowerCase());
+        const libCat = p.idLibro
+          ? catalogoData.libros.find(l => l.id && l.id.toUpperCase() === p.idLibro.toUpperCase())
+          : null;
         const idInicial = (libCat && libCat.id) || p.idLibro || '';
         const opcionesSec = catalogoData.secciones.map(s =>
           '<option value="' + s.nombre + '"' + (libCat && libCat.seccion === s.nombre ? ' selected' : '') + '>' + s.nombre + '</option>'
