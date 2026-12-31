@@ -2833,16 +2833,53 @@
           });
       }
 
+      function toggleAnioAntiguoStats(anio, btn) {
+        const chk = document.getElementById('chkAnio' + anio);
+        if (!chk) return;
+        chk.checked = !chk.checked;
+        btn.classList.toggle('active', chk.checked);
+        btn.innerHTML = (chk.checked ? '✅ ' : '⬜ ') + anio;
+        
+        const btnDrop = document.getElementById('btnDropAniosAnt');
+        const marcadosAnt = document.querySelectorAll('.chk-stat-anio-ant:checked').length;
+        if (btnDrop) {
+          btnDrop.textContent = marcadosAnt > 0 ? 'Anteriores (' + marcadosAnt + ')' : 'Anteriores';
+          btnDrop.classList.toggle('btn-primary', marcadosAnt > 0);
+          btnDrop.classList.toggle('btn-outline-primary', marcadosAnt === 0);
+        }
+        renderizarCuadroMando();
+      }
+
       function construirFiltrosStats() {
         const contAnios = document.getElementById('filtroStatsAnios');
         const contMeses = document.getElementById('filtroStatsMeses');
         if (contAnios.innerHTML !== '') return;
 
         const aniosUnicos = [...new Set(datosStatsCache.movimientos.map(m => m.anio))].sort((a, b) => b - a);
-        contAnios.innerHTML = aniosUnicos.map(a =>
+        const recientes = aniosUnicos.slice(0, 5);
+        const anteriores = aniosUnicos.slice(5);
+
+        let htmlAnios = recientes.map(a =>
           '<input type="checkbox" class="btn-check chk-stat-anio" id="chkAnio' + a + '" value="' + a + '" checked onchange="renderizarCuadroMando()">' +
           '<label class="btn btn-outline-primary btn-sm py-0 px-2" for="chkAnio' + a + '">' + a + '</label>'
         ).join('');
+
+        if (anteriores.length > 0) {
+          const itemsDrop = anteriores.map(a =>
+            '<li>' +
+            '  <input type="checkbox" class="d-none chk-stat-anio chk-stat-anio-ant" id="chkAnio' + a + '" value="' + a + '" checked>' +
+            '  <button type="button" class="dropdown-item small py-1 active" onclick="toggleAnioAntiguoStats(' + a + ', this)">✅ ' + a + '</button>' +
+            '</li>'
+          ).join('');
+
+          htmlAnios +=
+            '<div class="btn-group">' +
+            '  <button type="button" id="btnDropAniosAnt" class="btn btn-primary btn-sm py-0 px-2 dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside">Anteriores (' + anteriores.length + ')</button>' +
+            '  <ul class="dropdown-menu shadow-sm" style="min-width: 130px;">' + itemsDrop + '</ul>' +
+            '</div>';
+        }
+
+        contAnios.innerHTML = htmlAnios;
 
         contMeses.innerHTML = NOMBRES_MESES.map((nom, idx) => {
           const m = idx + 1;
@@ -2853,6 +2890,17 @@
 
       function seleccionarTodosFiltrosStats() {
         document.querySelectorAll('.chk-stat-anio, .chk-stat-mes').forEach(c => c.checked = true);
+        document.querySelectorAll('#btnDropAniosAnt + .dropdown-menu .dropdown-item').forEach(btn => {
+          btn.classList.add('active');
+          btn.innerHTML = '✅ ' + btn.textContent.replace(/^[✅⬜]\s*/, '');
+        });
+        const btnDrop = document.getElementById('btnDropAniosAnt');
+        const totalAnt = document.querySelectorAll('.chk-stat-anio-ant').length;
+        if (btnDrop && totalAnt > 0) {
+          btnDrop.textContent = 'Anteriores (' + totalAnt + ')';
+          btnDrop.classList.add('btn-primary');
+          btnDrop.classList.remove('btn-outline-primary');
+        }
         renderizarCuadroMando();
       }
 
