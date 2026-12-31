@@ -737,12 +737,17 @@
                         </div>
                       </div>
                     </div>
-                    <div class="col-md-5">
-                      <div class="card border p-3 h-100">
-                        <h6 class="fw-bold mb-2">🗄️ Catálogo por Estantería</h6>
-                        <div style="height: 250px;"><canvas id="chartEstanterias"></canvas></div>
+                    <div class="col-md-5 d-flex flex-column gap-3">
+                      <div class="card border p-3">
+                        <h6 class="fw-bold mb-2">🗄️ Catálogo por Estantería (Nº Libros)</h6>
+                        <div style="height: 210px;"><canvas id="chartEstanterias"></canvas></div>
+                      </div>
+                      <div class="card border p-3">
+                        <h6 class="fw-bold mb-2">📚 Catálogo por Sección (Nº Libros)</h6>
+                        <div style="height: 240px;"><canvas id="chartCatalogoSecciones"></canvas></div>
                       </div>
                     </div>
+
                   </div>
                 </div>
               </div>
@@ -2791,6 +2796,7 @@
       let datosStatsCache = null;
       let chartMesInst = null, chartSeccionesInst = null, chartLectoresInst = null;
       let chartDuracionMesInst = null, chartPlazosLectoresInst = null, chartEstantesInst = null;
+      let chartCatSeccionesInst = null;
       const NOMBRES_MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
       function asegurarChartJS() {
@@ -2966,6 +2972,29 @@
             options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
           });
         }
+                if (!chartCatSeccionesInst && datosStatsCache.porSeccion) {
+          const secCatOrd = Object.entries(datosStatsCache.porSeccion).sort((a, b) => b[1] - a[1]);
+          chartCatSeccionesInst = new Chart(document.getElementById('chartCatalogoSecciones'), {
+            type: 'bar',
+            data: {
+              labels: secCatOrd.map(s => s[0]),
+              datasets: [{
+                label: 'Libros en catálogo',
+                data: secCatOrd.map(s => s[1]),
+                backgroundColor: '#fd7e14',
+                borderRadius: 4
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+          });
+        }
+
       }
 
     </script>
